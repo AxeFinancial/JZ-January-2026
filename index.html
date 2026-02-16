@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jamie Zug • January 2026 Financial Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #1f1f1f;
+            --accent-gold: #F5C518;
+            --accent-gold-dim: #C9A227;
+            --accent-green: #10b981;
+            --accent-blue: #F5C518; /* unused - kept for compatibility */
+            --accent-purple: #8b5cf6;
+            --accent-orange: #f59e0b;
+            --accent-pink: #ec4899;
+            --text-primary: #f1f5f9;
+            --text-secondary: #a0a0a0;
+            --text-muted: #64748b;
+            --border: #2d2d2d;
+            --red: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            background: rgba(26, 26, 26, 0.95);
+        }
+
+        .nav-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-dim) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-tab {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-gold);
+        }
+
+        .nav-tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-gold);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 3rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(245, 197, 24, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            transform: translate(30%, -30%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #f1f5f9 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1.75rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-gold);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .metric-card:hover {
+            border-color: var(--accent-gold);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(245, 197, 24, 0.25);
+        }
+
+        .metric-card:hover::before {
+            opacity: 1;
+        }
+
+        .metric-card:nth-child(1)::before { background: var(--accent-gold); }
+        .metric-card:nth-child(2)::before { background: var(--red); }
+        .metric-card:nth-child(3)::before { background: var(--accent-purple); }
+        .metric-card:nth-child(4)::before { background: var(--accent-orange); }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .metric-value.positive {
+            color: var(--accent-green);
+        }
+
+        .metric-value.negative {
+            color: var(--red);
+        }
+
+        .metric-change {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .metric-change.warning {
+            color: var(--accent-orange);
+        }
+
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            border-radius: 0.75rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .section-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-icon {
+            font-size: 1.5rem;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+            border-left: 4px solid var(--red);
+            padding: 1.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .highlight-box h3 {
+            color: var(--red);
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .highlight-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .highlight-box li {
+            padding-left: 1.75rem;
+            position: relative;
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .highlight-box li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--red);
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 2rem;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .insight-card {
+            background: rgba(26, 26, 26, 0.5);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .insight-card:hover {
+            border-color: var(--accent-gold);
+            background: rgba(26, 26, 26, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(245, 197, 24, 0.2);
+        }
+
+        .insight-card h4 {
+            color: var(--accent-gold);
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .insight-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(26, 26, 26, 0.5);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-item:hover {
+            border-color: var(--accent-gold);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(245, 197, 24, 0.2);
+            background: rgba(26, 26, 26, 0.8);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .content-section {
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        th {
+            background: rgba(26, 26, 26, 0.8);
+            padding: 1rem 0.875rem;
+            text-align: right;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--accent-gold);
+            white-space: nowrap;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        th:first-child {
+            text-align: left;
+        }
+
+        td {
+            padding: 0.875rem;
+            text-align: right;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        td:first-child {
+            text-align: left;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        td.negative {
+            color: var(--red) !important;
+            font-weight: 500;
+        }
+
+        td.positive {
+            color: var(--accent-green) !important;
+            font-weight: 500;
+        }
+
+        tr:hover td {
+            background: rgba(26, 26, 26, 0.5);
+        }
+
+        .total-row {
+            font-weight: 700;
+            background: rgba(245, 197, 24, 0.15);
+            border-top: 2px solid var(--border);
+        }
+
+        .total-row td {
+            color: var(--text-primary);
+            font-weight: 700;
+            padding: 1rem 0.875rem;
+        }
+
+        .indent {
+            padding-left: 2rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 3rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.375rem 0.875rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-left: 0.5rem;
+        }
+
+        .badge.investment {
+            background: rgba(245, 197, 24, 0.2);
+            color: var(--accent-gold);
+        }
+
+        @media (max-width: 1024px) {
+            .nav-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .nav-tabs {
+                justify-content: center;
+            }
+            
+            .insight-grid {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .hero {
+                padding: 1.5rem;
+            }
+
+            .hero h2 {
+                font-size: 1.5rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 0.95rem;
+            }
+
+            .nav {
+                padding: 0.75rem 1rem;
+            }
+            
+            .nav h1 {
+                font-size: 1.1rem;
+            }
+
+            .nav-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75rem;
+                justify-content: center;
+            }
+            
+            .nav-tab {
+                font-size: 0.8rem;
+                padding: 0.4rem 0;
+            }
+
+            .metric-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            
+            .metric-card {
+                padding: 1rem;
+            }
+            
+            .metric-value {
+                font-size: 1.5rem;
+            }
+
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 280px;
+            }
+            
+            .section-header {
+                font-size: 1.1rem;
+            }
+            
+            .highlight-box {
+                padding: 1.25rem;
+            }
+            
+            .highlight-box ul {
+                padding-left: 1rem;
+            }
+            
+            .highlight-box li {
+                font-size: 0.9rem;
+                margin-bottom: 0.75rem;
+            }
+            
+            /* Tables - horizontal scroll */
+            table {
+                font-size: 0.75rem;
+            }
+            
+            th, td {
+                padding: 0.5rem 0.4rem;
+                min-width: 60px;
+            }
+            
+            /* LLC Breakdown grid */
+            .section > div[style*="grid-template-columns: repeat(auto-fit"] {
+                grid-template-columns: 1fr !important;
+            }
+            
+            footer {
+                padding: 1.5rem 1rem;
+            }
+            
+            footer p {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .hero h2 {
+                font-size: 1.25rem;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metric-value {
+                font-size: 1.75rem;
+            }
+            
+            .nav-tabs {
+                gap: 0.5rem;
+            }
+            
+            .nav-tab {
+                font-size: 0.75rem;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+            
+            /* Balance sheet grid - stack */
+            .section > div[style*="grid-template-columns: 1fr 1fr; gap: 2rem"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        /* Print Styles for Save as PDF */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            .nav {
+                position: relative !important;
+                background: #1a1a1a !important;
+                -webkit-print-color-adjust: exact !important;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+            
+            .content-section {
+                display: block !important;
+                page-break-after: always;
+            }
+            
+            .section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            
+            .hero, .section, .metric-card, .highlight-box, .entity-card, .insight-card {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            a {
+                text-decoration: none !important;
+            }
+        }
+        </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="nav-content">
+            <h1>Jamie Zug • January 2026</h1>
+            <div class="nav-tabs">
+                <a class="nav-tab active" data-section="overview">Overview</a>
+                <a class="nav-tab" data-section="financials">Financials</a>
+                <a class="nav-tab" data-section="insights">Insights</a>
+            
+        </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Overview Section -->
+        <div class="content-section active" id="overview">
+            <div class="hero">
+                <div class="hero-content">
+                    <h2>January 2026 Financial Package <span class="badge investment">5 LLCs Portfolio</span></h2>
+                    <p class="hero-subtitle">Total assets: $261.6K | Real estate + startup ventures | Shareholder contributed: $295K</p>
+                    <a href="data:application/pdf;base64,JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiA0IDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CaXRzUGVyQ29tcG9uZW50IDggL0NvbG9yU3BhY2UgL0RldmljZVJHQiAvRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0RDVERlY29kZSBdIC9IZWlnaHQgNDMwIC9MZW5ndGggMjcxNjIgL1N1YnR5cGUgL0ltYWdlIAogIC9UeXBlIC9YT2JqZWN0IC9XaWR0aCAyMDAwCj4+CnN0cmVhbQpzNElBMCEiX2FsOE9gW1whPDwqIyEhKiciczVGKDM4T0dqUDpmOihZOFBEUFEhPEUwIyFRWTZAISEhLVUhISRrUkZFMThMNjZLQjU9cysoLiEhKicjeiEhJEc7RilWKlp6enp6enohISonInA9OTNFemRrKFAienp6enp6enp6enp6ISIhMUlGKDUxTSE6VHNnISRsU2U9XXRlKiE+R002ISMwJ0o9XXRlKiFAUnBKISMvbUU9XXRlKiFCXj5eISMwWCFFLSknWyFEaWFyISMwSFE7RjpFYSFGdTAxISU7Slo7RjpFYSFGdTAxISU7O1U7RjpFYSFGdTAxISU7PnJFY185XSFLNyFZISdHKzdGXmtDT3ohISonIiEiPEZWPERya3QhIWlRKSEjdHVbISlgZWUhKCdkaj1zKmVGekRrWzQzMzshN08iLT9WZj1zKmVGekBbUjJyW3RPZV4odHIocD1zKmVGeixiUCw7JXRqb19bYS8mWT1zKmVGenA9OTNFemRrLE5JRWFccUohISEhJSEhISEjQW5EI0NudHVIZiU5V1oyJ0A2XlokPG1LMXohISRrUEZea0NPeiEhKiciISI8RlY8RHJrdCEkRDdBISN0dS8hLGhqVSErdTpKIStjLVEhKGQwLiErUSFdISREN3MhJitDLSEmamwzISgtX2khc0FgMCFzSmYxIjllcjQicFlQQiM2dEo9JWdyYU8ka1ghXyZlUFdkJkpHcCIoREBLJCdiTSNwK1cpKzwqP1FARicsTWk8K3MmIUwqWmxJJ2dBalNBIlUsJjcicFlWRCNTJW1pJkpROS0qWmNARCpaY0BEKlpjQEQqWmNARCpaY0BEKlpjQEQqWmNARCpaY0BEKlpjQEQqWmNARCpaY0BEKlpjQERzMWVVSCNRXyg1Y2lYOm0hITNgNSF0YlM2X3VMZVghPDwwJiFzJkUmenohIWlsOCM2RyMzIXMvRz8hKktqNiEhKi0oITxpWjomSS9DQCFXckgnITxOPysiVTVQRCNTSjo4NW5iKTRRLW4lcSt1MiM3O2NRbi1GY3MmOiNvIi1rLDtWO0c7SC1cOkZHLGpCWm05KyVKVickNDJLR0tKNmE9SHFBMGlSc2lXJGdyJ0VKNDd6enohISEkIV91TEpgITw8KiJ6enohPDphUSRqLU0xIVlHTUghJ15JPDVRQ2Nhenp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enohISFKYWBVM2U+XGRPLU87ZDxZc3AjOXR1bUA7Z3JrZV4+QGRvX1U8aEU8TmdYKyQoUGRGbyRSenp6enp6enp6enp6enp6enp6ISEhIS9JRU0jZGZDRUdsIzxxNm5nP1xQaUc6VURaP2NlQ0sqO2MjWUNUbGdAZ29nTltJalJJc0Y3KitYWS5wL0pFa0NeXXIwW2NqY2FkP1RdKUdCb2IzdWFpbm1pXkY1MzciQmxoTjtbLyYnVkJhY0xIXXFqJCZTWU4zZ1xZNTtMUy06LEZnbVQ0aD5eUVUkY11Cc2I9UjBOYz1cUiJwP3JfL20qbiRVZDxBL2toPGpgZkdFcShkLkVePVFgNk9EbDM6US8/QVxqTjYyW3FkIlt1Niw3UjA9Ky42ZFA6KENfbTwvPnAjNkUvXT8xdGwvOVYnPnBbRmF0WyohXFtoR007QlkxM1k3X2YzY1hdRSNibWVFZ1leYC5aIVQ8My5MdS96enp6enp6enp6enp6enp6enp6enohIltfPVdhWy8hQXBQWEQpbT5DNSU2aUVMPkpqbylwajApUlIyN2UmTk0iMW1cPV48OFQrPHVdaElGIV9DP2VvVV49KWdoWypiO0VRSGgnXEVzSilrbEVhZ2hta2RgMWRwLkJLUlxEOW1MKjsoZjp1U0twZjddTTIoLEVpY0IzQ1BRbSlpcSJXaSFBJmRiOjtNOFBbZSZpVEYhUEQxXEU8Xjc8RVNMOUFjWGM+UldoTlFaPCFpVTYoSCZRW0IuPEJMMTM7NzA3YVlxWV4zNU8rJkRlIiZyMU1BXV1XVko1Mk5GKy8lLmh0bz9GcnI9bExyckNdK3p6enp6enohIlZGbGs4QjtQY1MwWSQ7MkxmJDU2WjNfZlhWUy1jKU5sXDRWSmoiJ0BBTmonIWs+LzRAUl49PjBzXmFIbz4+X19yZUlCVlVmSTVNY0IuU21iTWxxRk89Ljwxc2JLSlw8VUArOigyK100NWtZIl9KNEllWTM/WEtjUF9HOlhmMDNAUj51RiRdSCdqKDRkLUlCISVoajFiZFpDKi1oKGpAKmVuNz9rTVxYWDpRYWMucEstRkVtbXBoRDdcN1JnLDZObjZjQWhaTVtvX1RvV11NXS1HRFZCNV82Z29GRlpnL1ZJRiNjWyMrbSgmQW09XFAnRE9FWypPJFBbNlNkUD9uPVJPcGFFZV9pcWsmUUAlNmQ5dSM/MCFuXChwbS9uN2hHSS9pcktbOk44YGhAUFUlP0NkJjRcW2hFczxhJi1ScVg/R3NeMnFnM1otYFgtNE8rbmlnQSxyT2BAQWJvQC0pa248Rzxgb0tfPCpdclpZSzA1ajB1PSdIWUpsJEBVbC1BQFU7W0hxLVMpJWYrVSFqbDNyOlVETi5lYj1kY1YnRD4hUyNoSWIjMnEtQUJpbkJBaUM6QFZUYG05UXVDXSwwa2RDQC9VMFJjcG9CTVEqVTotNzErPzYsM0kjenohQEJmQm4wVzpsRGY4bkddSDk0MD9uVkhaQV0qPyVVRzBHVnA7SFhYVklRTzBCQD9GajwiNSw2UENVJSUzJUd0P2VsV2NpMFpANVEuRF1BZEokJio8KytDNVhPJm87LFQqNyRjPmtDWSc2U2RQP249Uk9wYVItbzY3YVcvQyE6ImtKUU1bOy1yWEQlWWQqL3VTciRVdUpuaUw1P1NxXmdqa01cWFg6UVkzKS9iX0k5ciMwc0NmRkZnUVI7XVkyOlowXl80VWZNXmNiYi85VC1MZkJXYV9FL1docHNhMmpwOFFHbz9TKjJqISsxYmlec3BRZiwxSSpOSDtQMEFYJDA7YWhEP28wJElVbF1sKVFNck0vbU1MKyFoST5nLDkpJjxhUkNGbTxAMGhnJWNyQVE2X2tqRl5RKXUpPUltK3VuPS9GR1QiWTRKW2M8Z0xhRFY9T011R0pAbXFONUdOTGxGMlcoRCxXV3JfYFFEdGwjciY6enp6eiFvaWQvMkxQcUxJRUxJKC4vWzNGUXJCYT5aQiYxbkopRjJxP2xzalhCQTBLY1FvZzsiQzpFYkJiUWVYPEJBMEtjUW9nOyJDOkViQmJRZVg8QkEwS2NRb2c7IkM6RWJCYlFlWDxCQTBLY1FvZzsiQzpFYkJiUWVYPEJBMEtjUW9nOyJDOkViQmJRZVg8QkEwS2NRb2c7IkM6RWJCYlFlWDxCQTBLY1FvZzsiQzpFYkJiUWVYPEJBMEtjUW9nOyJDOkViQmJRZVg8QkEwS2NRb2c7IkM6RWJCYlFlWDxCQTBLY1FvZzsiQzpFYkJiUWVYPEJBMEtjUW9nOyJDOkViQmJRZVg8QkEwS2NRb2c7IkM6RWJCYlFlWDxCQTBLY1FvZzsiQzpFYkJiUWFCcFgocEhRUmwqVV9ETVhxT2goX18qITQtQkMkU3BoSXBiaD8vaDdvcXJYTyRxSXp6eiEhITdGLERfbFkhdSctKj5oZikkXDAiJ25oZko6Wl81R0FQci85MT4jT09HS0Y9bypiOkk/bnBGNz5nPFZvWDAlUU1bOy1yWEQlXUNeM25jYmRaQyotaChqQCplbjc/a01cWFg6UWFCNGVGWU9LcEhKdV4pTFI9NlI7XVkyOlowXl9HLy81YCUqTyhGX0xEY14rbTxOQm1YPmlFMiMvL3IqRF0kWGhmSjpaXzVHQSMpNCgvbEtgMkVFN3IvRS9kKi91U3IkVXVKbmZFTnNePz1IPksyN1dhIVMkYHQvYl9JOXIjMHM8VHBdaTBwZVRoc2pFQT1dNFVmTV5jYmIvOVQtPEUxPk9IcVJwYl9kZVlUNk0sMT5kMEJUPkBHSEg1VyVHVDdtMVE1IkJEbztwYGF0aCMmUGhDJTw9IkFcUj9kNUQpYW9nQiNncjFHLz5jJDJiXWhMUzosU1xiSnRZZSlZXGZGWmcvVklGI2NbIyttKCZBbT1cUCdET0VbKk8kUFs2U2RQP249Uk9wYUVlX2lxayZRQCU2ZDl1Iz8wIW5cKHBtL243aEc7TFhkUWJpR2VXTDhQVT86QiRBUDFINyE9Ii5Hc1E1aShLaz1xUD9GSzxnITBzcFgtYyFmRGttT3p6eiEmTT5iPClJXnNcZlFjb2RwNGhEXDRFJydOVCtIWmRfUWdpLVo8WFclSXMtKmwiTD0iSDVXJUdUN20xUTUiIV1AXChwbS9uN2hHVD9vam02QVxSP2Q1RClhbm9KOCluNTcuNitJI2NoaFZrS01zXGJKdFllKVdZI2JDLl5SSWcyTWlbS0Ioa2VBMSJEbm4tRl0vRSQka2xdOC5AV2djaiErNTpVVG0mYTlVRW5eRi5bPE0lR2YlPSM6enp6enp6JUlfQjFMNjhaIVpZKSw9MGBCSEhlKGlfaixDLnVxP0prMC9yWj1pSjw2JiVoOU1ca10+R0Fgci5DWDJQWDAwIWpCcjc5U0FuUytmKDYtRmdMRDReTktYbDglTHBbclpmWFVlUDFUUiJQcE5rZ14sbFtrdDlMVSZmUkkoNCohJDRWOWUoSlc/ZFs/XHJjMFdvKyIuOCZKWiQpT2tTWUJWZ1c7Y0VhZGhDQ2gmdWovIkJqQWhMQ01fYHRrMSZkVmJBZTgiV2lnMFY+YzRgbmlbPTgyVklITSEtNVE2MCsma0laT2JxOCMqKT1aR28vRW5kZ19PXE1UIkBvY0VrL1pxPDZaKEBoUFwtcDlFNSVtenp6enp6ISEhK0NubCtSRDA4MkksMFxNSD9RWlRCQz5aNyJsTHU1X21lSk8vZ1lCa1ApNF1PWmBNS1o6YV5EVmFMMEdvMWQjOChrZEt1RF1CbUAxUUxoT0JhMClxLmJeQ2VSTXBTIShDRyM5QTk2WjFyYmRsSEVTZjdQPGlWPFwhMzooZ0dOZGhQXjc5YmsrXWplTk8+TEo9U3EqISEhIlM0TGhtNWg1SjleN25AJGNdJGg9IUglV0ZuV2VmdVpkaCpVP3EjOj0hVlltRV1OOG5yOS9tR0AzYXNqS05VMXBXclVOaS90XDxtRlZNJUBjS0pUXkpGNUZrZk9uQydFczE7LG5uVS1KOGRWbC4pTzduJ3VkOGJhWCNsQWFpPnp6JScsKGMnMFk+PVtEP1FvNUEtT0NgKHJHXWxEKmNsSFZsTkNdM1AmLil1Zm8uYlg/UXMiIyZgW185QnJYSEk9TUEsNSlzTz9tX0EyVkQ9T25DM3FPMDVGNUYiW3Q2UTIiQVA8RlI5ajZgQUplKzkuRGY5KWklVD5SWlxQZiMyUSM6RWBtR0BlXDYjQFovZmEpVig3KiNtRiJtQjhHSXIxInFrYlMoYCxpKjU0Z2R1KHEqcmFQJkliSDh6NnNhKzxHUCFPIU07YUpWYF85bUdnWklaWWI7SzdYTVBMMU86SkFfJ1x0ZGYjLCdOOj9nTFA/NGopdU11XGxzLVVUKFQucVpTVCFES1hdPzFlcz5LRFMrWGkhYEEnTGg8LUgyUi5zaS5qYCsoTkdaJDxuVDBjNWlBZVQxJzNQdGI5MTw2ayk3YmswLSdvXjM2T3p6enohITsyZE8nOGM7aSkwKVM6K01ASTRfaGg1IS5kWWJKOUhHQ3p6enohIVxrUVlQOiE/VEFAOF1bJmhmR0VuQzQtb2hZIzVlQ21yOnp6enoiMXNcQXBPTjQ+aHAtcXBXUkUnYW1mRTtbXlJZYWp6enp6eiZNTkY2cnJDR004KWtRRzdnV2pjSW9OP0ZNVUZeK2hZSzI3KVpUajx6enohIVtlbGdZKFVTSSFwXEU+JClHJGpSKT0oVHRXXy1JNFpTTFlRK1knIU4oLVpJTEtEbHBGa2lLLmxDcERbX0UidT8yS3VdW00+NTJ6enp6eiEhISxjTDlsND9McHIvV2c5MGkvW0RgcEtkOCdAOTw2aWwnKk9ATDFyckMsUUw5W2sqVmJXcjBFOkotImRzVHFGRUU/L2E5XmdiTnBpYCRua1BpUFpsV0MybUVjQyFmWHIyMlIvKDwkSSc6QFJRbGIoQlJVTycxKCtzczhQbFxdLXFMbjw3ci1hZzRwISFmIW4xLyxHXEMhPVU/YylhaW4iLjNOX19yJTF1WSp1LCJnVkdWcidBNSlRb1JLblInRC1gYFRYRjMrVXBFJVxEcnBiTltuWHVCUmhyM1E5YyMhOSdpUXM+cmJROi81LGAqJ0BrbEhiKltQQmJHbCRfWGsyQSpWVkwhJHFlUTpQbGdcXEQvMSNeaXJtJi1RZUosZlFMenp6enp6ISEhKEtFW110T2ZvQiFINVxkckU0JktDJklwcDkjU3QncVxBI2ExTWpVaUxyWzhTJTpiWi0pU1ZfIkdxYTVtJyEoSCdBKj0pYVBuLS8qOUduKFhENVtwOmYmOVJpTVRHcWE2ISIzJUFXKE5DKygmI2YnX1ZWWXM+VkwlRnFEYy1KVXA3QD5hU2BAT0EpZlBjVyEhJTtVVUVbamcyUDgiTTNUXlwiMl9OLVNSb2V0M05ULXNOcnJAbjRnMSJRaC02Y2wjUz4jXk5SckZRcWdyY2w2RzgkM01WUTYrazNpW0taZ1BQU1w5TE1CbVZnKyluND5BdXQkVmImV0JBcS0rYD0zOTZkbEdxajc5K2NiI0UjQ0dSZGRlXDRZOmRVITpfZXUnLzBjXyklUjw5RydUYlJJUXBLaiomaGlXQC1jdCFgcisjZUlQJlxoQFExJFtsJiNFP2ljZyw+eiEhIU1zOCFSW0hrJkgncm5zZ2BVQWo3L1ZSbEdhMVVPJyhFPDooOCoyISEhIW0oXDRCLUNjWjljUCo2M25QLmZmKEpKdSVbbWQ7RW5nV0Y9bkJCLE1gKCVOJj5KUjJhcSknKU48RkZmRC9uJlBtL1c1a2NpJS5rSz5CWDhTM3I8V05VU0UtdT5RPWEoISEkRFNGNWhAOV9RPTMlZTJhPkRscUxePGJPQUEuNzxrbF4qPkhRZ0EkMmZ0TnN0Q2hQM1k4KFBBKElcTzQ5VHMxPldOb150UDlFWSNSXkonWllzLlZJQ2AyQW11TC1hM0gtcyoqQ2c6b0EiYEZAZl5AbD1gK0o4MUpTazZyPmNuYHFSWXNgZyVaYTghdUtRbVZgTkQ/WTkwYU8idGx1UEA/LnJXZ289dDNbKV8xUjlNXFlGYG1HQ08mRmZgI3p6enohIVVEUypqb0RVITVQQWxfT09bSlBeOmw0cnI8K11SZk1nVXp6enohISFIYWI/c2FTZU5eWnE7ZV1DODE/R183MjxwZ2leVCJUQWNpPSVHenp6ISFkXWxwJFZxWTl1ITUsTWM2S0FsZVZhO1J0IUk4KCciPTd6enp6ISRZZSMuSzlDQlsjYDNjXjVgaVInKW5rK3I9dSxXMHRtM3UjVztZX3p6eiEhIUglUElJbTxMQTpXUG9YKGhMSGNiJHFqJFMzQktfZWs8Q0xALEIhIT5wY2dBRGVxR09BaGhmTiliMlxTWmQoPi5hTV5sWUooLnp6enp6ISEhIWltUW9WYk5Fc0s2WztLVzRWV0xhUi1DX0EyRUJARkVjZWJHVWsmISElSm1zY0o0NWIoZlM5P2cxJE86LycsODVtRDlyZzFTZSVKYzU8OipDNypPQE9WJFdRJGgmJFlzZmlGWiNjL2FaUmtSUWU3KjAoYVNAJzQwLXA5UWU5cTtdamhtIU05PmwhISFMcEohRkRfZ2xFSj1rJnIyZ0sjXzxjX3I8OHVlUSFANTF0PF04LlxHX19NVD41WExtYzhHYTdKVmUlSmJudVdpKT9CbSpBRDxPV1dHV0BYXFg/M3U2UC1eSmw7ME9kdFlFLVA6Q0M0WXIsP1tddTJvNGEvVGY8VSI4bkgnUV9RPScndFMiQClxZXp6enp6eiEhISE6NTdALyhILEk9MEpebGYxcnJALFpAQi8lbkZhQXU+VnEnTSg0KShdWmdTLzFsTG1CXnJnR2hwMlo5QlB0TiMmRDZEWFYzOEYiYzRISTZKU0E3ISVgcW5BYiJJZ0NrNUAnK0QtSVM9OTVoUjtlP287aUxVVi1SJE4xOXRccFs5X3RiSmtkYUxga2hdbzY0WWI/dW5SZ0dhRDNubkcvZTl0YjBtOWdoJHVNR09ASU1zQWwpb289R2FTJShcYzteMSEmVkc/XidgZ1lZRz1AbGJIOUwnV2NINjNZNXMpcVZuOkYwMkNrRUFUIitdZV4nVWlkZj9DSFliZDAlQkFfRGVScChKPHRdMmI/bzAyWFJYQzpcJW1XTiU+Qy03MSZ0Pl80REZndShdVSgnYWQ9Jmk+VVZJLGJUUUkrSls+U3QnKWRBKy1lQzducS05WUpYJVlDImJsXHohYUJbZGkpY1pqXUtbKDtEQGNhSWowODg8ZmVzVy00VycqQWNlbiNLYUpOSXFhKStcZzwoP2BJUCRcQFxuUGBKNyxGX2w+TkBDLktWSygzSFIvNXQuNylnOjlNMkNKVlZRI1RVQjxsK2I3dFNXZW41cWIzND0sby8wX1IqSURVa2UwYEFHdDk3YVhtdEZbU0pZVEUicmwhO1lWbT1pNFw5QFBKWzRaWSVgJD8tQU1gJ1tvSyopcEhPUDwoKG9ETGZNV1ZOcSYiMSc+aixbTlNfWGNcWERTOGMkbGdvcnJEU2dXW0Zlb2ViaC9IcjI+Xy5yMyYqP0hccElGRVwpdFhFZkRIND8oVSFlNCsySSEzW1hNc15UJE9WLEpjMCFGMG9VR3p6enp6KCg1WlNNbyc2SConS2JbXHNvNy5lTVBTKClnY0s4XCRkZ04iYmxeNEUwS2xmOl0tM2UzZDlcKVBPaExFci9KSFBZPFdqPmhqKSZTYnIlYFYyWjJnc1EsNj5BMipeWGlyOUNycT1DNk1ZI3NVOHJyckMtcG87QCU9I3NVOHJyckMtcG87X0VgQD1AclYsbEgraXJyPTleY0NPYzksbEgraXJyPTleY0UjOnFMJWpcSlBPaExFci9KSFBHTkVlLW8xYCRZTlBATlg1U2IwblEsNj5BMipeWGlyOTwrKF9HQUU2NU9wYDFsRmQxIj9bYyZfNTtebWkhNkVwZFZnX1xSNTtebWkhNkVwZFdxNj0jSUpJK25yNm5VRSEkY0YtU2JaTTlyNm5VRSEkY0YtWDNfJChwWjZAWG8xYCRZTlBATXVqYCRGVDlpKFxIXkgvUGAoKVBrbl9HQUU2NU9wYDFsLy5jQzpYKGFdbmkkRjJdYDsvQUlUSGg/MXQ7TyphUDY8YUlUSGg/MXQ7TyphUDY8ZG9EckJLcS01M0NkbzY4SCxCKGt1cS01M0NkbzY4SCxCKGwuY2lvLXRqYCRGVDlpKFxIXkgtVCNFMEtsZjpdLTNlM2oxZF4sRXVnaUlOQHFcS0EjK0ZhS1lMLSkyOilbcEY0Jj4uJixVcF1nWyJUYEgqY105X0tYPnp6enohJ0BfLVlCVVQzRD5gVSY+K0lFJT9MVCZEZ1xLNCtZUStZJypjQSInbi8/KDpBbTBzSFdvWjJbW2dSNmxMbXJNWFdmKHN0Mi0lIyxjSSgvNlFtWDsjQCVESDEidUdJWCMuajk6aTg8XmNmOEhbIlNiS2M5cjo7dT5GXkEnaEo/Yi4zaEA5STBTVHFgTC5Hb0tnXlgiXj4oS0tRdTMiJFNsXiM3ZjJSRmRAc250I05mKXVUOmduVEEvPEYrQ05VcXFfZV1IKEIya1k6OEBVXzgiO1BZODo0Iz0jXlIpbiVJWjprRidxW1dxKV9UXUdwZT8zcTc/ITxIRVxxTnIuWkJyY3QmWl0hIVI/SGJtSkMxVHFUcGpdPURMKSI1L3JocmdFWk1sUT89cFVoSUNvL2NEYT88KSZzWiZcXzwlSzpYREdlMSgtaGc8MlNjU01hQDxUUjpBJFEvP0dpODxeY2Y4SFsiU2JLYzlyOjt1PkZeQSdoSj9iLjNoQDlJMFNUcWBMLkdvS2deWCJePihLS1F1MyIkU2xeIzdmMlJGZEBzbyFCYnFjOEI5YS5JIkt0IU1vMkVtVSFdaC9tYzQuTiY5N0VWUShnYkJwbjVNN05fWzJ6enohISEiM11VY2EtMWNOSi06U2puPTFZdG1gY1BkYl9sbUw2MCRYM1QyISEhcE1RSWsnNlgxcl1TW19mQE9BXW5sWUBiJ0FISXA2PmFURSJybHp6enohISEsLVEvRkJiVkl0VisxQWo6W1M3WERIMkNyIioybGJ0XjlMVWVZX19XdFEraWs9T1Q0SF9CXXJqLlI0WjI+SUg9QVN1PnMkJExBUHFdOG0lLmNNZWFROFpUQm4oWnFAPG5NREFkIig7W3AtOVlrR10rMUAwTVlpW2E5KD02ZVw7NUolTEpONzdoLSEhISJBRip0Xy1ScTVeN1k7ITROLDZzMTY/JlNFVk5ULk4iVkozJVhvdSwlXCFpRUtYVGVXJnJpYDl1bm5VOSEjR1slaUktMHBdI2hvIiFuRFNELWtSLToqUFZDIkFBQFhTLE4lTjdnMWQkVDYuUT05JEpiOT9NRmFlaDNZZ2A5PkJxWT9DUDQ1YyFzVCM6ZzV6enp6enp6ISErQisoaWUwbycwMmdVbEM7S0c5UCwqVVplcjtWKF5wIjQ/TiQyVFQyalE8cUpNP2ddUEBPaCZNWiNROkBLR2wrbXFGPC9WXzE0YSZjYjBiVWNXOWFnJCYpbCtfLCdxbylNMDw1YSljbT5kNDpOVElxVSEhIS8/OVBsTXMhJEYzUEQ/UzdIYyopKmg4bW8qVmZeJDAwWWghTFtcLXBoX1dlY0piUm9ONmNBTW02PSZOJT9ZL2l1JjlFI0hZcU1UVzghLSoxRFwoTV4hMGxzNk5bN0VSKj5WQyElS2InU2JDclkiTmhYbDhOVkxzcFgnO2ROT2BYLzk+ZWswN3RVaCJsTmwpYykyMjIlVGFEWHA4cGwzb1skS19XZjpFLl5PbmVNbiZbcWUlSV9GJk8pWW9Obk5jclQlVExyTlRNdC8rL2ExLj5IK2hGRiE4RCNNcC9JI1U9RzAkb1BabTYxSGd1QDcqTm1JNnEjMkRwXVxPSVQ3bSVaYzo8REIwQk8oWl06IS9TXTJhXiRcJjZgajRdS0lTVmxqV0IxNXVVOkVhOUVWMEgrUyJpRjw9YGksLyc7ZSg3U3VmMlpyaEQsV08/Y1w+Y1l6JTshWzhNZzhBMTFkMCgycE4iNDgzNTBPOlk2LmQxMm0uI0g+dUI1L2wvIWJkckREMCMkayZAcypAVG43VDt0T3RYQl4xPWsjVC9RYXNYKGZAXThQJTRxIVgpLzlaLWNmYy9QNmIzUVREPFMoNU49JmREbzxFJFFTcGdyQDRcX18mIjFbSyIrU2A9VkpFc3VwTllAInRgR0ZHUCJyckJ1LTwoKGdyNnB1LFpodUVgV3p6enp6enp6enp6enp6IS1gSDo/TFQmRGdcSzQrWzVxaSleIzIraFwrPzs1P2lVMCwwTVlJJF8pZ29BJHRtcjpjSWFLbURkXSxZbkhMZjVDJ0BIN3p6enp6enp6MVl0bWBjUGRiX2xtTDYwXm1YWD1EZUclPW5iKlhcQmEoVmghISEhLjFXc1MnQGInQUhJcDY+YVgicmVFcGI/T1BncVR0cVhPJHFJenp6eiEhISEzUWcwImdkUEw5KU1XLCtZQE9vWG0zVVNqVFkpVkgnL3VqPiFHKCVZbWhyJ3NmVCM+Nl5vIjktaVNEXl0jWk9eKF0qS0ltKCp0TitYXSdgWCE7YlZcUlhhYnVXLDZQaXQqOT9yaCF0ZVZjRnNIPTJePjQ3QTlsZSM/V2I2NVFEJm4vTTVRQ2NhISEhIShfX0FyOVpPQCRfIUtGRVNyJixuUDxjOzBFMmw9LzlNMko6KUptcj0sOzkrWHNNO2I/R281LSgmMCVHWmBGMVU5Xz5qSyhYWUdVLFtvaD1jO0JEXjMkZjkqOCdeQzxCTEddUmUsQVttJiRiciJLXT8yOkBpOk5tJUZYLGA0U0FGM2AiNnE5SlkkTXNmJ3p6enp6enohJD5HbSw4I1JJZnU7byc+ZDkqaT5yTz9AW29DZ1YoIjU3YDspLU41Jy0kQUYva01STl9zcFl0cUFHZFlbcWYjVVFEPGNoRU9BIzo+TyUuPTgmSURXOyZyUmllSXI7QkheWVVKQjZsKC5pJipFYWBSVFtkME5VOi5sTU9oXFdpQFAvZzFsVyxBJjA6c18xTS9ATTQjXysxYz86TUFNbUQlJks9b29pOSUwLV9WWCVFUklKWmdGT2YrZiVlMUZgISEhIS1COFJUTCwyc3ItYShdQlZMUHFPKTw/QD1qMGNlXlJFXW0uTi1AMlxLcnJAPCMtX2IyajBGRiQnY0BPO2RENjooMz9UdGcobFAlUktJW1hrI2liX0pqXE89Yks6XTtbZi1gLmBnTWNYaVNbcG09Zm1iUEVROysyMGdvaTR1OmQxSHVCMUZrY1EvJkRfKE1jcT07Kig/cW1JdEZQdVxRMUphZ1JETyoyWD9wQ21XRVlKSnAqYFZbW2Y0cWUhJWQtK08nIlRsaG4maTUlVEdbPytkM2tdY0IiR1ZJbDcyPCxeQyQ5TWxLJyEtZE1KIyg9U3VKXyU+QlZJTWo6WEFgMCRicTJHME0yaE0/WzY2NlZSR1htRUxtazZaZEZCMl1xdT9dcyEhMV1xWi5NMUYwI1Y/Xkwqa0lmJCY1aWZnXDdsJCdbXmZVQHNQKGRIRDJTYWlwZHNqQTZLNC5qMF9ATmA6alpNJnJsVV9Ccy1pRWw+PW9oWzhmQCUrNlBeUjlXSVE/Plhabl9TWlZGLlQwMFsvUyEyKDVpTWloaGhBND0yVjcwN2NtQE4iIVQlN0pxUnVKOTEvOEgtNEpaZUMiMHBeRWspMFInRk5wQWksSV5vPFVdLUhpVVVUUzZYMj8zXld6enp6enp6enp6enp6eiEhISNlakJmT1g1QUBVdVRsRmdoYUx1cjlJYWA1dTZLNWNcISEkRHNUdFEmI2Y+Sk5QVHJGVGU6L0tmYDNwWWM2QkAsLThVJlkvbnp6enp6enohISRaRVNcOlVPMm9qUUhWNThgIWhHMnFSKUI3YCctZHBFTj42IlgnISNmTDlmQU9XS15OMD1eX1IhOVNiQTZUVmVfZG9lPkBDWy16enp6ejRXUURDanIwOldqblRCYkElVWRtJHEyIkw0aF5SUD0nV1s1b0BZLUkxWTwiIm9mW1A2a2NVZiZuS1Rpcl4oVnJgX1dBL1Y3ZSdlM1dkUiVPVEMsUTxJXzIvQGVFOjxdLygobk5KRHBLKVVwQSd1WltmczQoIzgyZ0cndTZrUFEoVyo7Y05aNm1GXU9yISEhIUA0Qjs4PD5WNGAzLUxEUmI9ZV1lPVxRbk1yJ1o9b0cxWUU/R1gzJytcL2NCRCspY0dhIk5bRDlYWmIjOj4kWyRQW1JCXUgoO21jM2xiQWZDOHBTbG5iT0BuRjIhIWdnZExVMm9VaDg4L2c7Zy0uRi5ec0hTOzdvbiZgbVlTQiQmP2syPDpZaCdqbUYiKz0jSkhIN0YrP2BeVEs/SFEtU3VCJTolLSllKFpfT2RtIjlzZjtmR0RnVlpnbiVOJ1ZZamprV1doYkQna2tGNHM2aFNSUm9lckdnNWcrLzNlO2NlWlp6enp6enp6eiU+aGtBLkheT1VmNjI1aiVtS3UiSDZVWEdLJy11RywwcDJncG9eNCJCPGxoRVZJRkI9OCpXNC88cD8rWVVXQEc+QGwhQ25XNFFbLzRxPzU0bSZERlhSLVRUY0tnKiE3LFJ1ZT5pTFpxPSIkYV8vWT1bbENAUDcrMnJGTDskLDUhXGQxWFFyWEs1J1lMQmFZayIwX19cWS82Zmt1bTInVG9WQ1Qsck1QQCtjVklPazxSLVRUaGYuWzEpeiEhISExNUYxMUlePCxzc2djRWtjaD08WktjKktOLFdrJ3BPV0xwbFExIlU8Ik80QDY7IlloZz4zR2U2PkZJbF1cTFJNIVZbWEYuQVtVWTMmPSYnK0k7PGY/OFdvXDRiWSpzWl9sQTo8NHp6enp6eiEnTTE/WmNTI2phZzJrQXJyRF8tbmNSL1lRXzZBJVxASVtrW0o6PXVGM2VpSSs2QDsvIjNobVJUSzIyRlxXPzxocSUjYDNjWisiSmpfT0RoYm9XNEUzVG1vX083S15TJW1ZM15FSDw1YENbcVNQKmdgTltrSUEnYG8hUzkoNV1iN2tGISdMWm5jUixYUV82QSVcQElba1tKOj11RjNlaUkrNkA7LyIzaG1SVEsyMkZcVz88aHElI2AzY1orIkpqX09EaGJvVzRFM1Rtb19PN0teUyVtWTNeRUg8NWBDW3FTUCpnYE5ba0lBJ2BvIVM5OC82NV08QDtPM1Q8YTFOZkMtIV1SUTdBYyFycj4nMEZGWD5renp6enohISE3Siw1KEMqcWI9aHIkXUByXDdJL2U0cDckT20oRFp1TiEhPEFjJUk9YjJeKihGRCU4Py9ARWVhOG9mM10pITUpLF8xJi0pXDEhIUJwIWpPcTdjPFFdP1BXdVtSJVcvOCYlQ2N1dWZTK1VeRU07KkhWcklOPztwWGlmV3I9ZE1pPyRIOHFmTnRpXSdANDxzR1EmYFM4JW5VNFhGRVkwbWhdOjAhL15DY1hGRVkwbWhdOjAhL05gTG1zVG9VKzQzNEpgUmZWIUk+LXUvZDYuPEZmNzJjaiJGSyQ3SEg1WVI1NE5kUXBxSj8sZzpFLmtZLlo/VztiXSFbPERIbkUrc1kiajYvX2VEenp6eiEhISFUaEcycVIpQjdgJy1kcEdZUkk7TUFCOG1BanAoUVwpImcqOlQhISFIYWJBNlRWZV9kb2U+QENbODE/R3E9MGwkMTReVEZgQWNpPSVHenp6eiFBP1g3TnQiOmNjMTBSYGJxKVkxXy9saGA8KilSWUdBPDJNaDIuY0dWS246WWdLZTBMTV0rcllrJCJmYkFcKXExWzIzaVlOW0JdSk1JcSRsRl01YT80Y3BiKzRjcEFjNHJpZlxbbVRBPFZiMU1XNzYiUGElbyciJ0RPWm82ZjNKNTI8QVJWUllbZF82ISEpJiptQ1A4bF1tQWNVbUciTFFZLkVlMkJvKSNBUkkjR29ESS1SPFNMKS88RkxHSjJXbihzYi1FQiF1J2w+a3VbLWNbXnJFSTVfJHJwQVs/aGthVU5RSDdDJVdSaEFSbEsxNSwpZjg8akYvXScuWjEzdHBQPEhlVWM9JzgnKThsKEMpXzw+ampyX25kay5KcUJaIiZCTUomaWZTTU84ZSpaRi5DIUglYF1lcCY1WW5GSiRYXC1cbFhhNVEkWVtjc0BbTlRmVDpEdURPXWEyPzpmWEpIL05WaFlsTF5oT2ssTDpOPGdJXltJcFhDYlRLZVA1bVNxbExHcGhQLUM8Xz1vdFdTc2RMcyEhIUtmWGtVTyRdL09FI2pnc11GQ1NuJmUuWipBVlEhLzNvaVFdWGJuUkY+cVhdaGBwV3IyZz5RLjdhNVwmNmZSWzYrJ005Wjl0K3JCP1FzZVldXGEvZmtwWlM4YkxAcEZpbCFjPy81MihNWUNvSEVVY05xbUYwTDZwdClzSVxVZi09IiIlS3p6enp6enohISE9YmFEWypwX1E1WyhGYWM0bWVQal01blgkPEwxSShqcjxEPCg3OCcxW3JNNTcjPEZrOkJpMl9FV10oIiJhOTIsY1MxOVFhJCRfdGI5bGNBailfZzJzM2ZgQ0pUZj1faHA+PyFUR2UmXl9DPkgvPEYvPERoTXU9KUA0OSl1b3M9eilMSV9rKT1VbFhkQmFaXm05ZUFyTj41PFZAQi9STDQhc29HcSklUWYnQylLalgqS1pJTiNZLiozK1xlZ1x1LlpvU09LTD5AQmU4M1s8U2IkJz9tcF1fYE10ZEE0NGFRWTUiP2NGNUEmKi85XCNCMzAqPGBgRHUvOU8mOU5FSENLIkhBTWhJKW9aWnNPYT8yVDorLSJOZDRBS09WaWJtYlxSJmRXJF5PIyFHZVQvNyFIKWJNcDFAIm8/enp6enohISEhLE5sak0iXz5hTGQ4J1FgSVh1ZScpV3NBVi0rI1gvUnp6ISEhNF5qayc4ZEI3STx0NStbTiNCWzBuNUs2REo5PFlPYF0iYDQ1Pnp6enp6ISEhIS9tUj9IdSI4ODQ2M1lyUjA5VC5OOCNPT0dLRj1vKkUhISEzMGFyQXRcPyRucXNxQVBkViJRXipaJzxdJWxgZEo6XVdaVjlBISEjXEdXTS9YbFxjMlgzIm5Tb0BsPSMqOCVwZWtTcF9ZWlRHUz0wWiEhISE/QXV1IjRWNmIqbURnXVpRRF9rRkRkYjIrcjJuaWdTU3EkZUB6enp6ISEhbyotWjxYVyVJcy0qbCJPTyFwUU4obWBlTzljJDF0VFZmIl83YyEhXGtRW0oySWtuKGJbW1ljUUJDRW5eRi5bPE0lR2YlPSM6enp6eiEhISNtb0hwIU1bP2UpP1soXUMqPEs1NS0xdF04cERwPiYrXSdBJUpSblJhInIiMSc6VDJXTFpTR1cqXC1nJGVCVStQdUAzRFZpMU00J0Y6PyZlYW9bMVAuUFh1ZDpjaW9qWipRS1tdWFEwRjclZTZCYiNmUDU1LGtpby1dbClvTkw8OjxmNEwxVGBQISEhIltdWGcoYDNcdUkpQyZHXlgyUkBnJzIuOjBlSEtgNzc3c0QjbGhCalpOISptYGosUm5scDcyOG0wOywmbWVvaTNmVDchTV5PYigjNTRFQFp0I1ZLN08nMi5fIzhxVENJZ1NcMC5TRiJ1IiVxcydXTnJyPyJnOjtHRTwiND5SWGM5RyhoKjU9XFttbks8cT9cdE5rQF50ZC1NUD1VMUs7NTsqQDtOUzVlW14uP2QkWykhYjllR0VSLFAkVjJXQ2xdZzk3TmdGJDpMV01RKjV0VzBHKm9TXC5JXzJKJjpxY1NFRiw9aUdIZXEsQz83PSg0QVxEQz1EPywsZ1JqZkFRa2IhISEiSj0ldFIiMWZtQE45aTg6OWBwa2JdIUVYWkpHXHBManBwWlclR1xdSWctY15eUmIydCdyTWAmYFQ6JkhoSidpV1QxWnBhVnE+MDImKG5DLWIkS1heT10iY0JIcT4oPDAoX0Y1L1c8U01rS2c9MTw8ZGgsUElGajFXQEM6OFdtenp6enp6eiEhITgjVj1XS285XjMkJUk/RVBCQCdeZ15rZTFIdVxfOmJ0NVBeMCRSJUIua1IlQ2RVIW4yRVZFRyRjXGVxTE4kPUlXRT9pc2lEdGRmVzxNMkslcElXSlIyQ1NSIiRGcmpeajFRSE1UaldVbiM1OCpLKCYsaVdmZ11YSzJGPFQub0ouQHQ/ZjIsP1k+PCk2ZjItYFZOL0x0WzguVlV0a0shISEjam9kNGdIbC0rbyVUJyc1IUdXYFM/QXVrXWJwJTswTTdvKU5wYms9RnA5WzskKzApXF1fZGt0LFsmSjtcIm9nNkAmQWIiP1JKIkJgOlsqQy5NYE5uZ2VGaDonNkErLm5BcnJEJCw0MmlyKTFbMlklQCkuJVlFSGE0dWhSS2FEWUlcMDU5SDtTdS8mQkkubWJbbiJlYyM/UU00WSNARnU9TEV6enp6enohIjRoMDRfaGg1IS5kWWJLZkg0cy4uc1ZHcldPQiUhU1JNUnp6IylxWnFwYnVpOFs6KTdqTEBdKig/JTdLTUdQYkRTbDAmOmZ6enp6enohIlNFY2xlVmE7UnQhSTgoOGppYWY9VkBVMlpAZU4vLSNZTSJwckVrZkknc1A2JmJYWVJHLmwrJUk9YjJeKihGRCU3JHA5ejlKPEI9bGI5cTAhITxEclk5RTE+STgoNVhwITxDTTA6ZD4kPTkmPSQhJDVhUnJyQW4lRHFKdVVhYS5rXTxlJlFOXCpRJmZBOmdEJ3p6enp6KT1KcWtCOG1BanAoUVwpP3FnPFlcJE8pL3Eia0JpWyI/bEUhISEhJ1JIOmpPMGwkMTReVEZgQWVYOkkzciJ1aGNtVStQdDxiTUk1enp6eiQpZEdZMywuMFBmYCE4XFIhUEw9aCE+ZVJjQW1vc3JyQDVTKzBLJyRNPi9ValUyTE11U24icEdjO0NELlhlUVchQFZOLmBicWgzMVZsbVhxJl9UbDUyLEQkckBhWit1PkdcXkA+R2o2NyZTRDM0QEhiVl5WQmBDNmdOaTs0Y0xXakgxR1RKPyEhISEqUiMlL3VnKXE6UVFMPkZiXz4kTkkuRFRDOmhKb0wpZklJT0ddWzo1LV1AWk91PWMtWzdwVD5pKFEsKS06WCpCVWQ4RTBWWVFzam1fPF9vJlhlZXI8ZXJUVGVuOVo6J1hETkBScDNqNydqYSgmJEohIlc6KEMoLy1UbEUlPGhqWXMzSU5RXFJgQFAkJUNbZSEyXWMoQlN0R2FSbFRSIUJmK28wQCY8XTM4bVxWYztiWERoUUAoZTZlcjxXWztULGEvNVNTciteISdSSjo1dGlZX1ZoYzZNXldCPlo6RCZPXVBbbSFfbVlTc2M1TGxaKXEpcTV0dEFxPkY1TyEhISEqTG1YUXNNMkNHYFEiJzxsaU4yUCdNaldpaCVgRFBtRiV1MlhEYDwsXidOST5naHRlaFoyWjAuYktrRis1YjdmV0ZDZWJUJVgyKl1aXTpKI1FsdWxfTTtuWjZWLE9XIjhcJ243ciZLUSFtODFRZSZ6enp6enp6ISEhc2pQNCZUcGdmYDMqcCFsIT9xSV9GYFJlJlg4RF1KYy9aVUZkdT82QC5IVCoubjBfQ2NwQ11NLW9PNFlNcSRnOk9dO2AqdDNuQiY0PEk6U3RbMF8mXFptMUQvP0o/NWklL0xQT1NGImY6a1opbkJBR1suTXNOaDl0dDtsRTQyQyZcVisrRjhEVWhMa2w7RlEiQl8xWCI7LyJSO05lYycqWCl0OXJmJF07XFtWc01JVT1zLCEpR0FmYDIhUCEhL2c+PmssUFMkYWRDOXEnRztWZVg8ODVxVVJcVGxVdDBoOiY6U29CcUMwPUBYQDQ4VkJUSjo+QjhjYVpzXi01XikjcmE/aFVQLXBIOCRgRExWN0hhJWRQQHIyR081Rk43QCw/RmNXIzFbMGIySFA7N0pNOFw1UXAkOSQxRzpscnJidU46TV1aZVVtYmZmLEt6enp6enohISEpXFpCJjFuSilGMnFAODg+NWF1c0xVcnJAVT9jJSd0Znp6ISEvaVRGb0RqJ2hzRk5BVmtMY1cxUkRKLGg0PVBxS19mdXE+PGkvZ3p6enp6ISEhLDVPYT9iUHJNSkp0S3VMJT8sNShDKnFiPWhyJF09dWIhIS5bbExAdHIqP1AkXjJMOEsuMTNDQSxybGBaKyFUMGxGKUxdQERUISMjYipCUjktTUomJm1KbGM9Qz4/VzA+REk8NUFsJGcxaCFlYzVbTSEhZXBtNU8hIj1wKURtRT9DVDBoVENmUi9xW04iXitLKGs0enp6eiEhISEnSGNiJHFqJFMzQktfZWtTJzBZRkRtLiRkYDUvTV8iK0xTRVIhISElc0gjOCE9Pi5hTV5sWUooL0FtRGRaInRhLVhRaEBkJVJLKjxmenp6ISEhKktpRWhNZjMuXSFWVUlhTFExZ1M8WWA+LjRrRi8kcGhsKXMqZkpzcC5daVMuYTVKI1ZQSThcakU+bU51UDVIKUNSKS5gKDRPbWBRMixGaCYrX2xLTzE5aTFkQnI5O2VEWm5uYyc6QyZBMChRIXJwcGksQk5aMF9SKklwcDxzPTgsO2UhY1lVOHAhISEhOzVGLic6aiRAWDonbmE8XS4oPmFbcjlPbisydFlVKFIvPTs0ckRaUD40ZEIpQlt0Om8yPzFCK2BNb0gwSmdgPzdXYWctYm4jJSY+Rz4sJGtGbCNudUtvXyVaLTRgYTpxaSEsX1AhISEhP2hMaj4yUUFzSHU8aUYvWWMrSVhtTTUncWY6PTM8N3FKJURUWzhYYXBuNF1zUjdWV3BUPGJYXCI7V1RkXEdUPW05N08kLz9lTzNDVm80TXNAVTNESFQkcWQuVT02YXNLKzFrcCUvZkE4JmwmLCEubSFgJF1ZR1EhJHFtRXFqbjReZkAmYyNHUT9tWl1qISEhIyQlVG81WHFkIjJfJ2pfKmAyUjYkRlNXOktTJ1swS29IMkZHQSJFUz5CTGxTS01WNTlLI2IxREJfQ247NyFFN2NaVT8tYCNTbl8lUDZES1UqTipoTSFbbC8iPl5vWy1BKy5pTWwrQWdTaU8zW1Eqb0osZlFMenp6enp6ITsmLDk5cHQ4ZG8qOkZoZks2VXVfXSpvazMtdUckSEU0JllycjxZYzFZISlNYkZxP149J1NUazFLQEZNZDFJPkFiLy9FQkUlNmhMT1BBPklUKlBBcnA4bDlicDhxU3RWXz47U0ZBXUViblQoVCQ7cVcqZ2RIUytLcWljZEBaRyRyYk1ERkhAYzZrYG83NW85XUQpKGUuUnJoTSRiXHU7JGhJN19nUkhwMGN6IVRXS085cDk4WDA5PVZOcltzXWY/JUtDQjAmMyVkVCNkZHJtQWFmNE0hXlQ3MHVuX2tBQHM+O2ZDXT5cYytmMUldclxzUCdsP3UkcD4kPk07XVUhXGZjTFhAOWpfWzE5OlRjLDtqXzwpcnI8aXBYTk1dL0RWaG9ZWyEzZF5ObGtmVCtzWEI7K2Q7SFJNPj5JNFtHRS0pQWxEXiIqPzNfVVlbJFNbX1YhYj9UOCc/MldpayVNK3NKXUB6enp6enp6IUJdZDVbNWBTRSJfLEdTP1c5YSNtRitKSTsuRj0tTlAyUyIhKUhyIlNmVz89QzdnVnVjQ09ocDRULSZHNTllLj01YkplQl5Mcj1vVT11Tys9UyZHPmNPVzYvWzg0bEtrPjNRMHAkXlNta05LQFJxJWMqV2htOjVIZDs7aFEvOiNfUCFCa2YnR145LTtXZFtCdDNkOXJbb0NRNmRyLzJWPSFlPSdRckxQJ1pNZVxsSEEnVVlCND9XUVhlTlk3dVNOcmhdZj10c1JUOygmO2pCMiNPSWE4Tmg3Qz5xNFowK3EzIlNNNjppVEtGNVdWSTtsbC8vaGJjZD9ULm5nbyg5JDM8OzpwMzpsWi9aTzdnTyNrbHRVTm9VSnJbJScvMFtfc043QHJIbUdjVENKOzBOYUxXNCpALWIlbVJEW0VTOzZKSjVnIXp6enp6eiNCcUJibWZFO1teUllhajtsMyJMaD8zSkBJbFxBXSEhISEkIlFeKlonPF0lbGBkSjppbT1LQTVwJ0s+WCY3W25ZVE4pTychISEhWE8hT11dQUByciZsNVRRPTs0KHJNUlRtXFdERDc+UScxWyw1UDw4QjUzci89RmJvP2UucFsyXmVkLVgza20vSSgsbihjO1RVIlk6YGcmRCY4I2xwTzBxakpvKTQmR2plNU9wbzExZio9WVUlcmtdakZUV0VEZ3BpKnI9Nz1BMCRqSFVyUVEjUCpONEVtVEQ5VWskLz1ASlU0NVA8JidNPFohJTFdK2plSlMqZmZoPXVEYjAnYD0sPWNMWzdzWSZCNSFhNVIsMzZNX0xuS116enp6eiUvNXNwWmM3YXBxWylvJVlVNF89Z1koVVNJIXBcRT4hWnEzISEhISQ5Xy1wOChxIlNVP2UzazFDPFg1KklMS0RscEZraUsubDc1K3p6eiEhISFvVDtoNHE9aXRqIzJpLjokKy5KNTZpYypScDNkUE1XZG9XSE5EVSpaUG1GMGBWOks0JkEjO2VWJ0xxSDcib1RmbFc2dDdsP2YsKEVhSWM0Yi1TIVBNcTtcUVY8RjBwK21HOWs/YzNBKyRYYXRoMSgoam0pK2A+RXRjV1p1Mk9oJVtnYmAuKyI6NCtJOzIhIT5wY19yPGR0cE9pN25fLiJrJlNFRHVsMEcsJTo+cW88LGRkMWkibCJKc2dtJkknY1JiYEBzR2BWUjZpcyUtXSM4J3RbUmo3KigwTiVWUTxEPEFCakVQdCNgbUhyVmRuPDo1ISEhIVRyX0MiSSIjbzgjT05WXT0oKj1RS2A5KCthXlBCYTNNakVkMDQ3PG5fNFZKcD5BM1hmLSdSU1NLKnUlaVchL04rUU9SVi4tanIsPUhqVms8UVdhY14vQFZOSSFtKCNWZEZBS19RMUs/Ny1lcG1DY2lDQ1NpT210bCRwbik6IidSU1NLKnUlaVchL05DSS9ZNlAtUVZIU3FLLitGaFlTaUg+Tih0RylOTV5CaDJpWmsnSFI6ZyNrck1yXzszYlpwPExnKjliSFJDUCFsUmM4X2RSQ1xEVWxHX0M3XTkhYCdlTiIxXSQ2PmNpPSVHJ3QpNFhMNjgsZ1s9OTliZlZbTHNXJmBNYyxaLiVcZzo9dVNYYHVsVlNvZEFCNzVgTzdNXjwsUDw0ay9NLT8sLydiNClpZFZLJTFkZ1FoLlwnMzQ8QUk0JWhQZGt0KFFkQ2RFayFqOVFubClLWCtVOk9zKldMXW41Mk9LZ0J6enp6enohISF0dU90UXFrRUMzXU8yNGRwXkRiOSZXQFc9OEllK01oVGwmLTgkaC1FcmFhJkdnaSczJVgwYTVmRCFPMD5gcVw9b3RtOyloY1tvQz5RcWw5PiNLOl1AKWVSLlcwdFVWZWgzbEFCMWNiTkZTc2ZZVic2QDtyWWxmV2YlRVtxYUkpQFtedS0sQTxxdTNbLGIvMkxQUSohISEhQDRCOzdxPlcoOzMtTTgtaj4sI2ZDRWs4ITZCVm0jIlJAMz5yS2xIVW5qKXMzLGxCb11hPkxoLHNudUsraVhaXEUzaDpVUjMmUUVvRzlaOF9MOyk6P0s8NWBVNT5eVVxqcnIrLXJxRjtNJ1AxPEsjSCZCIW9JQkZzdCEpSDtmOU1fW1VsXnBpJzQyX1sxeisnXWorJldPY19fO09aY2AqdENPKEA+OzU3K0dTY1ZLUmkyTSE6PXFraCR0Iy4oLEJlWFJASW5JTk1KSDBBYVw1bG5wU1ZiZCx1TTxDXyVyTT0sUWIyX0RzZDRhY11tJlxjY2AoTUJJY084bzdcenp6enp6enp6enp6enohISE3Siw1KEMqcWI9aHIkXUByXDdJL2U0cDckT20oRFp1TiEhPEFjJUk9YjJeKihGRCU4Py9ARWVhOG9mM10pITUpLF8xJi0pXDF6enp6enp6ISE+Q0ZtSGpBOl4tOUReL00lNCJub2pfT2QsLHBSNSpoOjZmRGttTyE3Tyc9XkJROHFxajZ1YSdxMkhdPkAzIXVZNVFRP2dCdTEqenp6ISEhITpeQjhRbjA4V3EuYXUkN0IwJTVUakdJaDomOyw3KS0lbzVwQnIiMiM0N2ZOSUo8QUUyNklKI2ZhQmZRWlxgOjNwY19vNFdqSFFDOTNeS25KdTFZOyw7bF0ob0U8Pjxibzs3Y1I4Izc2XS1cNlFLREBaM0phJFlHOzQvUSFIY0RNaG1QVk8zREk2cHMqOiEhISFWKyJLTiJJQkdPb1F0JWdvaW5lW0Nycj9ITVxbRCRFVlJrYzRmNDI7PDtuVlNwPmkscCwuclVgXyZgWzI7SE4lOSVeRENwPTRWX0BEWlZPU0ZHUGVkdCVlVz1OSV04MktIVTRDQSEhISEnYWxMNTM2ME9yI0Q+c1YwWy5ST0E/aTImPTpXQmpDITtmckV6ISEhISNcVHIuNWUqSjA2ZWBXP0tMbmM8SEktYi47VTVjLltJTzcuYV5CXCNfRVJpSENoMk1LQ2hHVyxoVVBaVzFiamxdMldOLmtcKydtdU45ajtJalUqbEYqckVFODg8PjMuL0RxTSpwZidaXFM/KDgzJDdFXWdKMjpHTkExc0MmODgycFNMenp6enohISEsVGQySEBRZXA9NHBWUjY9NF1PIyouXSwnZV0mXmE5cGJ1SVBOMXJmLENmYiNAS1wuLT1Ba0RLLSRgXixxWzxcUlNKXTlxVmpSQDVoXEBYO1xkcTxGaD1CQWVXNlppKFE3RWJ1aG5ZU3E6UWk5OCRoZkdkXCplSi0ldHA8P1Q1RCxqOVJia0I5KVoqIjRLXkVxaTZLdTtzaENmPlp1RikvPUgySkl1Tic3NFZicnJCSmdXSywncEFuSCxCeiE/PSszbl45NXU3bGlfKkBjUWdNMTo5OXJvdCVfVHFcL2MpITkuIy0nWlhhJj0lQitFNTMzcyxncDtbJiprXUEoa0RATT5ZdVJtKyM/OlptazFxb0ZyUTk+QFQrPT41V3VrMSQzTSlxajBxJG0+TjRZKG4wdDFjZyw1b1hVZV5aZyhuOiU+Ik0hLCg1V0xCXHJBbkdcUUFwW204eiElLyFwcldJTl5MO1MhbT01YGVtaGtRYStANHAlJ01mVHRpV1s5bDc7PGlOQ2NNX2YnQ0U+ci0kKFpANDtscW9QJXQtKnRoPjtuYVsuSXJIVTQjZWMpYm0+RmVUYl9BSEA3XiYlODkyRidbbVgrKj4mbjkhWFdvJ2kpZVJuQD0qaEw5KmBfYFokLy5PRTQyYjBfSHM2a3FbcU0hXFhvRzhXZEdPTDcuIy1nLy9BbVNiT0hJITU3TUJBS1opVEVjMjBHNms+PzhXVU0/Y3FtPjZcUCddKGM1Ll1zMD1wZWUsPltVM3E+ckBhUj0yPEZVaWwwXkVPZVJIKWVXZD8oQDxCRXVdPE9TN3B6enp6enp6enp6enp6eiEhISEoRzlaX0shVyxVK1NJOj9TVkZCaC0iODg0NjNZclAzISEhKihqVUxQaVkuYyR1STE4bTtKb1pWPiQuaU1xQG01WD88PWYtMXp6enp6enohISEqYWpSKT0oVHRXXy1JNFp1VlQoNyd1R2dQPWlANlUhPT4xYGZUISEoSjFbX0UidT8yS3VdW00+NzsvbURcOCg5W1ZacVYpQSV6enohISEhIj9sWGBCQyVhQCNnVWNFI1l0U2JVTCpDVGtgOkwqPWwoOlRqIzxvKkxvUUEpS0xZU04zSFxwYSMnWEZoczcyTEVYUmVzZy9HMi5OMyU3Si5kNDgpQT87XWNIRls3aFZcJXRoXk9fO1Q0WEIrSkotMlhPX0MyUHVAR05NN1VZK3NJJ1x6KVJHXF4mTytlJCszYT1tL2E5YTVqJDBkMFpWPVkoOiRbcCpTajJTPS5dYDZrJl9hOnNXaUUocldoc08yQjZmbzlrJTI6ZkVVYXM8RDhqKldDcWZqLEVoLC0oQC1sRTNvTi1LUjQyInVOLCopdWFwUHVcNnohLFM2InJyQF1uTT41Wlpycj9oMTxKTW4jITVdNzdyK2c2TiE0QV9UeiEhISErbkUmP0A6VSdnR3JLUUVwLUNnaS85aiE4N2RCdG07Oz44ZGo1Ol51XmlMNmU5LzNVMV42aCdabSc2bU5HbCk6PzZVKEwyUSkvW09aQlhgaG0tPjtaMU1SbUpuSnVKb1FPMDB1REhPR19DS3VEXUZlYl81S105X2BBVk9GNiZSJUsqWm5jL1hpenp6enpJO2tSI3BxMFYuL2YpXlRwWzswIW05NnRtZVEkYGNtMWRLLzlbKGdQYjkjYCxfJF81OGRmLDI8PGMtWEJSQFU6SDxJR1BSVjVgMFhgQT9LPFJcaS4uMlgtJFNDUTpkOyNiOEtPKWk9RisiaCQyWio6MCFzSEI1X2QxJmg2UFdbST42NFwoKU9JXnRIN2h1RWBXISEoJTZSQjpLbispJmxJV1JNY0BbPWxDb11laS10NTVpVXIyUTJZaVdoLCVIIS4hOUJBYVNYNUwnb0hSMGoxKVpNUkEsUkA0YksqclZPIT43Q2pxLWxEZUw1JklRbkg3RTAuZig6QkQqQmlXcVBSRU1WMU40MDByNyteKk5YLGtIKV8+KDpCR1wwO1FpcFJHImhCbSNjP0R1MWZEMCMiNzBfZnMvaFZLMHA5XzMsTW40KiN1Z0c6WT5fdUtjOyEhISI5NSMmWzRia1NaTFdQSFB0X2RsanVWV01UUFZFST9dNFZtN0xNMnBoJGUkZjNaOV9OPF9Oc3JCakhjLkxLSl5XOCEmKUFzYldyNGZ0VTNpR2hFVSddLjEiQXVRZkRcVmRiZXUoSEtLTUg+XDdfTmlIPSVsKCo2VjQqYDhXOEQsM0NCSWAsaShfW3F0RkQqWElSXl5nb0tVLipIVz5QNls5M3BjRFMvXkJKQUEzLXVGOUMxc0loVS1KWVhdbFE9aG4sTkdDbU5VbF1PJ18mSklbQVBERFhXLnI7Nz8jW204a0AralYtPEkxWGQkOnFvOC0rXiwjM0Q0UTIlKmBUYD9MTmRpa1FRcVVMOmJZYTgoMVsvZFVybkMraTlNQlVdUSlzZExuPFlXYWVxXmYkP2dgL1Rpc1FULWI0M3FWOXEuVnVSXSE/VzxtX1hQbENQTTk8TEVFJDJGajUjXWAuc05PXzhuaFwxR1ooRyY2LmhnbDgyIlVdMT1dVCIoME9SJGE3ZF5dND83enp6eiEmTj1nMVc+aUo7ZENBKGVGY2E+RFxGIjJjKSpfWChfRyQtZGJKKCRcQ0RXUFxgPnMmZ2ZzTl9lSy08UWo5PlpBbiRLUD5yVSlPNU1mKmVOWydwaExtUFJMbURLdTg1TjtNdW9gUDZiWjs8JD8lNmdaSkVeTyhyO2luTCVpP21AbDQ5NiJuLGomQzkza0UsUjZFR3NebzwtWWs3TztKOExePShlQHBVSmBwL1wwcStkYkooJFxDRFdQXGA8cXIxW2hdWyhCKllZN3VNODEmJSZlXXJVKU81TWYqZUBKO2pCbS9dR0pPTkRcXWlTalZsc2BQNmJaOzwkPyU1W1lnI3FiKHBJaFclUltbY2BiTDk2Im4saiZDOTNrRSRNZGNiQGlfPlBHWVgqXEZxYDUxODRqcFVKYHAvXDBwSCFdMDtQW2hlcjEyK05SQkduNzlrKEIqWVk3dU04MSFKJC4rbTRIO2xIXTpuXmdSXmUiL11HSk9ORFxdaVNqNlsuNTVSdW1EcjBNUkdkY2RzcWIocEloVyVSW1tjYF9oI2deNjVnZnNOX2VLLTxRaj9EI0k+UEdZWCpcRnFgInAtUlk2YzBCWEMkX1NmRGs/MG9xXnAiWEQ7QjFrUy8kNTdkQ2RGUV1pLGs+by5fP0xfdUtjO3p6eiEhIiVwTXE+VEhtNUZyYy9oS2hkKFUmJm9nMjZjTz5aXnQrISI5TyoybT8mZ3BrJ0lWMilEWklhckF0XD8kbnFzcUFPb2E1UUNjYXp6enp6enohIkFVY1wkTykvcSJrQmlbJzFtKGFrUE0vNltYPDhxSD8xIz9pVTAsIiYvOj5yInVoY21VK1B0PGJmamhEMTJtc11EIXVFQ2IlPUJ6enohIV5PKmg4PztLOiNgbGlPQjYyWT1fNFZJXSQyais0KiorSjlRUXRZJTkoTkc0clVvc09BJWkoZ2JiITpfYD85I05KXzQoZTwqSmtGIzxgLz1AaT5GNFs1NFw/VW4/cSpYJUlBWiJpKlExZy4uUjJYT19HLkFEXTBCVmx0M0xrZFlhISEhcWhQZVJkKUw3Qkk0RjZhVyZSQFgyJ1pjZE5KUkpQcSg6SCNBSU8lVSdiSipHWGxRLzBXbUx0KGAjLmZHQGdwWXQ9OFZQOi5Nb01yUmAwZjxoKFdyRSZtYCk2QnBYMjUvOEczKnBjZjY2UCg9KXRtTFdpRShDUlxrRG5BXStRSyEhISE8LV4rSzBpPFEqKzI3TlNjZz0rUzxeY15wNWUhdCF0XGBTJG1WWyZQclpPLz5FMEBgYkgoP2diUFNaLkk2cnI9SEwtW19mcEludCRVYiRtS2MyVj9OTW5zZzxqNGkyW3RNIj44LFZaX0tGRTFiOV40UDJSRWU9SDAjJmNGbDBJanAzRkI3LVRbSW50JFViJG1LYzJWP05NbnNnPGo0aTJbdE0iPkdUTFYtWEdwQ0soU1MtRykpXDl1bUNLc19gIz4sJ1FpLl0vJm5cX2BwRmhEXmdeTnNsK0l6KCYsbytMNkpJRE5DTDp1RTptLnBDKzVWP2JxczkrWENPaSFOZlZBRTpYZGNLY2dXL19mPTpAZ3ImNTlLQEBMdEhaImZlL2dPN1pTSEtSXCFgNm0lT1hsSDknSW5OI15XYDtvYEA1MGNrNTdyRmNmcmk9QiU8ZWQyWF1ISEE3PEhibTw2ckdxJyouZS16enp6eixfbVRzIlx1ZVguK1ZScyNKUU1JWTVRQWJiJ0dpT29ac01rW2JXYildSkhyWTUrPz9uUEJSOWc0dFopOEUiciVPMkZpQGZESiM5aUErK001b05TMipVVWpJNGAtPTIubStIImlJamlKcSUkTHBaak9jT3IvQURAJ1JsR2ExVU09SjosQTwtbnAhNj4pYT8tY1gnW21jRiZKVzAjJko8RCRjaT0lRyEiaUckaF07XjlFIzg6aFVwNkQlR2U3MGxSJmE1L2k5XHU5SF90N3UvbGBwQVA+KGFgLTNJRUFmXTBAKGJnUTRyRklrRj1LKj9JOF9cNmUiOTktXFpxTTpPKVttXDo1V2Y/a0wtPVltNXohITo2UChOQWg6QmVDLS5vYVhvW19lL185STs1OEhdWWAwOidaPileTURwP1tCcWZnLk08VUo8aGw3a1paRkJXUkVQRC9VMiwlUGtqcyVDRFE+KExlJywvJVdCNkpIU15KJmU7ZUoxSnBhJW9DWCZOMlkoXkxuNDhbdSYjWVVAIkdXNzxcKXI8cVAhO2Bwa2NIWXFRXV16TnI2MFcoSmJWdSRGTzMvX1VKM1tRSiVocmQyYjREMSI0cUBfZkBlYFplT2JsQHF0UDpSXSpCaC8jSSRcUkcrWlEyT0wqPGpjSGc4KEJRZTBZN25rYSsrakJMRiNFLUo0I0Q4P1QiSWNQJl8wKyxpMUVhPjtaUkFZenp6eiEhISU+ZmdpL0g1T14pc1licjVWQUtKNmVyckJqMGsuaiZEenp6eiEhISpwbyUzZFhvaFkjNWVDbXI8YmRoTmclPTRySERzRDBpMV1STFV6enohITFvc11tSVBEZHI0RDlpbWQ0VEhNO3NnVlZmW1FgSUlwZyE1VVpfSE5gWjxMYllNaDtgZUJXVHRRJiNmPkpOUFRyOFxvenp6enp6enohNyxwUEhUWXRbTzBHNkw5Ki9iPVNcOlVPMm9qUUhWNSttOHoxc1tiV18yREJEam8nJU1BdXMxQWZBT1dLXk4wPV5fUXVLLXp6eiJjSUM+aU4tXywoIiZ0YnAqLSRlO0ZNRyZrLE5VKWVmL1A7ZEY3JzJSY2pcRk5sNCQ/XXUsMGtSRGw4Pi5ES0oxYXRSbzBtVixgITdyWTI0ZFhTRiFWT2lnPVZKIS9JWnI5WzU7YWhEPjF0KkMzNyEoZyFvRGVqayEsS2tXPlg+ajo6KHVkZFArLl1iUXFcWixBW0tbImNHXDxKJ1FlTjs0WjFSJTlXR106SEw8IWlFdE5sXz0iYD0zQ1RiN0hIKWRqN2slOSEmVWkubzgsUTNrczJWc1A9bicsIUlSdTQ9UmsxQDoqMG0uP2gtWVZgOU9WKClaOU1BT0g3YzQ3SHp6IU0rME8/SypxXWBAUldcZ1QnVyFDdStNXWxWcGxuRmkuOy5FaDBnY08lZzNOTkQyU0AkM0s7WD1LRlxGI0BlWCldZ19pXnFmTFolRWYmWUFrYy1TIVUzZz9ZQFVFKU9qOkIxUmVKcEVWVU42aDhlWD5bRE1DaDZCVlJfQVtCPVpAK2MoNChebEEyNFBQIUIhSSEkRjNSclllUCdmNjAlPj1iYHEzaCJsO2BhZWtcJUNEZmZuKkY3KlxrQm8nW0VoPW1BTkVRdSNgL1lidXFHLmhBbCspXFgyLjguPio+VUBEb1w2UkVWZUUsSnA/UlImbTAtMURlby1vN25zbjtKUTAmaXNaJkhOVlk3SEdzPSdaVWpXYkpLJHJET0A+VnVRZXR6enohISEhLVFcSlprNGxSNl9fLmRhTExbTVtiPEYyLSpdZ1tqIWxFNDJPUGdeYFE2dU9qbW5NNldMKkxnWi4+ZCNdcWg4U0RvR0E0Qz1aImZpcFxRci5AO1xAdVZRJ2NTdWk3OC1kXGg1R01gTjJQKWJcPHM6QjhWTiZSbGJecFU0NEFYa0dSakpIMTQzK0BEWTJNakJPT2goZDBPNmdBQEcua01lMzI3YjlAUlZCX1hUXlA2cHNtImdJWExoNEAlISEhIVFjOCdBVSxONEIzYFRoOi1qQWpHJFNlRFEtOyYvKW85TVtTJjVPQzZfZmIkJG0kb2FHQSlLOHEvZElVdU9FbT1QW1I4R2cmcGg/K2VqVy45S1xHVmBccjJSPWhVOTFJdDFXTnVdNE5BLCZqdUJFT1hDYHNMPSlbIS48N1A5c2xDSSg6UkhwOS9IVFhnTD1tIUhMMztsZFNFPzNkUU4zQFxJNDdiI04qaUBhKjRdS2xOJktnMHRiZm0/PXohISEhIjBLQlU0ZW80XltnYi4tZV4kc1hTayUmX0tbPS5KUlREXldHaTBqNm80XT1LIldNYUVZck1IUWtXMmM4UVdbRSVZU3NUXSlMdVpTJk5nMCY5LCxbcnJIc0QpYWpqcTAtRy5Ia1hmVmU5PiE1dGUwLlpWJyFXcDAwMThEaklKISQhXi9ELjUmJF9yPDdGRzBTYFFNakVcKy5dMGRoMk9LbCdcPHVXKCFGL201MyQhQCMzZ1w3XE1UJ2AmNE8zVG4kJyItNi8kbG41TVBwI2trKSNcPk0yQ0pWazxeZCs9X1lPPD0pIjFKU0JwXEhAbCFDbldPSTMwOz8jKjZwL01kNWA6Y2ttV3JuRVEvQyZLOVkmQGlyS2YuYzJtbkhsKGdpa1xsRUFpJTFvbEtCUywtI3U7aTBdb0FIMm1wRnp6eiEhISMvbSVgLjUrOD9PdGZNZFtmWkImMW5KKUYycT9sYm0/enp6eiEhL3NCQ100Y2hWdFkscEQoQEpVPmRhUzMjLyp0NFwrTVlFUksqPGZ6enohISlISj9HNThdQnQqXS1FR0JVOl1tSVBEZHI0RDlpa1BObyErOz1qXW4xQ1lgIy1nb1dMXjdnOnU5I0xsZiY9Y2QqckRzenp6enp6enohLCZzOF1xLiY+YTRPMWFWMUNHWjo+WDs4KXJwOTRkYUFNLXopSj5BZmk1TWIzRXJOTWFaVzpZXENbYmZgaG1uNUBAOUs2J3p6ISEhISRESzhNMlheIktYaD9PQEZaLyUwP1pZWGV0MUhTJCtsJ1VWZnJyPz4vN2MwRVRUIm4kOzczIi9dIjV1LC1kaVhBNUgvPjZQRUw8Pj8pY3BlKmhmNiVjb15sJzw8NiVKVz5mVT8kJko1Vl43YVYyOSEhIUVATy4tJ2clPHUkRmxBRmw5cCNXZjZhIk9vLERcbUNOb05SPGVAT0tXI3BNI3E6SjZda2FPN2wpXi8zXGo0WW5iZlVDJiRSIydcMkdjQGRCKExlXnIkQ0MzazMnQ09lbUVBZ1tMNSkxKjBXXTJlMmRxaXRFdUVpSW8yV2k9aWVJTW5RJEosZlFMenohI2xUOFk3Um1WZHUqcnJVUlNgLGJOYzpzQ3MoUVVxajstXCwvMClvRCFiSXRMNTkjbU1taSotVUBqdT5cU2dMYDw+QUZvYERKQSY5SVpyTT5fS1ZIKVNedFxWUW9scFNDXkowMyxQT3BsRkRWQF1cIS1lOWNyU1sjVUQpKCEhISJONT8mU1ZQRVRiWi1QOCxYMixTcU1HLVJFLzBjXHFtV2JNKzVKJCtWLSEuJC1hVThsc21cWT87SjZmSG0/VXBDUEIxdWtaMj1oQFpxcEMjQnREV0g8JTwoLVg9XVFVPC01MEMuYCpkTmRmRiN0Kz1gbyhoT2lVSV1IWSsiUlNCclhEUyFSVWxJenp6ISEhIWtjOXNjJU5DVCY3YDE6JWFoXj85SGheWkx1VmtZJlNSSlpBWWduSjtRNThwS2k7X11IJTM+Om00bHBpUDVgIW9rJGszPEB0XiUyKGFmXWczKFddYT4lQV1qIl4+cjsxcTlbc0c3eiI3a1BxPklSVlVQdUMqY2A2RDpeNCUpSlpiZkRwNjpTLVpPQjJAUS9tLjIwMyJkYFchOiMjRUY6PTJjanJyQzllbTFDQFsxRChYQmBvUyNVXVtyJ0ZrMnBCKERXMS8mL0NlTWRec3VMVFJzWSJDVU9CYk4+PUAiK1ddSGpsazpEV1M8USVUMUZJbnI/Olk7Z1NIP1puZz5vPElkZEc2MUpCdCRsNjJFUTUibT5bbUZ6eiEhISxKZSUqYjpWbUcvIkgnNzI/QCdeZ2ZsPkwsImdadFREU3IpcjFHW2J0RzNbSkRZUytzT1tuU15jblI4RmFoZyIkUCNCL1JOUzVDOXBxNCcsNVAvKSJTdCliYkFAXHVqWTgjZTVHV0U2aGJIb2dWQWtIXjpSdExyN2IpOzJNVjgqOiRVUCc9Vj1aYChZOlRnLiIkPTRfcDEiIz1kV286N2ZDSj5UUEFlOWdyPiZmc3IwKGgvVitKMVhZXmE5UShSV2FUKTtAISs6MXJpSnBSTT5tbEo7ZnFfJyw5ZnExU25XP0w+R1xiXEknaD0iSGxEY3BUSFJFTmRuLSkqblNMcENHXWlVOUQzZUlgPihHTllcUlAlTiNvNGo7c0NTbEdtV10kNjlmVSVFIj88NWhuX3NwQWxIN1AxXVs7VClXUUtFLlEyTXVzcVwoPE1nU1xKRlkxWSNJdTc4a1xuYGFRK2gvNyVUYDAjY1UwLUg0LTBoNmhFb1ZScSEiNCYlUyNvWWVcZmdCNkw6enp6ISEhISxObGpNIl8+YUxkOCdRYElYdWUnKVdzQVYtKyNYL1J6enp6ISEhITtCOXA8amY7YT1EcmhlLE08YjlIXW44JFE9XTczYW49ZUdgcHp6eiEhIU1zN0kvZTRwNyRPbShEYG9CTXE+VEhtNUZyYy9oP3UmISFXYlApcVpOREhwTl9mKU9dPV9qVUxQaVkuYyR1STE4SEErOTJCQXp6enp6enohIVtlbGdZKFVTSSFwXEU+JClHJGpSKT0oVHRXXy1JNFpTTFlRK1knIU4oLVpJTEtEbHBGa2lLLmxDcERbX0UidT8yS3VdW00+NTJ6eiEhISEkSS5ESUIkJWgrJ1FjPFQ9Pm01Lihgb0Y8ZWdELGFMMVtbLCUmSz1TOzJuO3FyMXJmTCNkb0I/I2QoZ3R1SWw3NitIUmpQLFQua0tcP2heazhqMTRhZUQ/PT9tbzNfNnRcKVkkaiNDZVcyIS4tNUY0LmUzXWkkTHNEMj8qWicudDBSUDBSKitxcFRoOWdcYXApRSFiLFdMRWFyayU/KUouTENkImlqNyljYidjNmcsOlgpPGNfQGEmYSY0ZSdJaihkcEwsKTJaUlkkcjE1al1qOlA6LmRePEA+Y3I6PmxgK1EzV2RZaFJSPD86Rnp6eiFNPTxRTT49JVVbSSgobFFmMkVwQXVkZkpuVFpPZHBIITowbEFiTiNEKjZML1U3Lmcicio/bjI9OW80cWhwJFotYjI4NkJiVDZXNXJUcFpdbVgya2pKPS5HVWZEWSc8cSFOT0docCRaLWIyODZCYlRYSiZPbCtFNWhURmA5a0tGdEVmRFknPHEhTk9IKWg9PXNyN0NvNlhuXz0zX0UyYyNMYz5rbENZUDtpJGA5W0FgKyFPWzdQPDROY2BTXzFFZ1lRNURwNSxLNFA2TVgzZGpkJVpHNkc/enp6ISEhIShHOVh0OnBmdXRlTTlXQCZvLElxN2VDVE1uOzJGV3JJWWFRV05kTzc+NDghTShcbG4uTVtWYi1ZJHBKJEtpRHBtLEtZcSNrZVhKSmdZJi0pXFZEYTxANCw2M2w2NkNgRypXNE9mbSZnJ05JKTReYkopOD8qTnAiVjBcLVw7VGMlIlRtaGk/bUQqVzRPZm0mZydOSSk2aFFSMnU0V3JUcFpdbVgyay5jJSJUbWhpP21EK2guaUBocCRaLWIyODZCYlY1JjZvITZiK3JyPklFZGVRWTBOQVlKaDRQWE5tZW1VTT8/KyZGJS1eZElfLmRjUVkzXWEtOFwsWkwvenohISEiOTovO2pHY2FaLS9paWg7MFonc2M2Zyw/b11ba0RxVENUXG8xPmMrWkA+aFlzUldjc0pbbSRRWSNyN0NvNlhuXz0zX0FlI24qVzRPZm0mZydOSSk0XmJKKTg/Kk5wIlYwXC1cO1RjJSJUbWhpP21EKlc0T2ZtJmcnTkkpNmhRUjJ1NFdyVHBaXW1YMmsuYyUiVG1oaT9tRCtoLmlAaHAkWi1iMjg2QmJUa15cR187MUwxS1hPPkFiblRdMmliWEJmXW0+NlVBX2AhRVJmLEprPTdHRFxnRFdscDVaLS9CM2tRPHp6eiEhISEjQEdzNGM/YzFpPWZfXGlWWDE/VlApdTtLSl48c0VzK2xFWmhocCRaLWIyODZCYlQ2VzVyVHBaXW1YMmtqSj0uR1VmRFknPHEhTk9HaHAkWi1iMjg2QmJUWEomT2wrRTVoVEZgOWtLRnRFZkRZJzxxIU5PSCloPT1zcjdDbzZYbl89M187RUxlaFRGYDlrS0cqWiQnRixpSik4PypOcCJWLHI3Q282WG5fPTNfQWUjbipXNE9mbSZnJ05JKTReYkopOD8qTnAiVjBcLVw7VGMlIlRtaGk/bUQqVzRPZm0mZydOSSk2aFFSMnU0V3JUcFpdbVgyay5jJSJUbWhpP21EK2guaUBocCRaLWIyODZCYlQ2VzVyVHBaXW1YMmtqSj0uR1VmRFknPHEhTk9HaHAkWi1iMjg2QmJUWEomT2wrRTVoVEZgOWtLRnRFZkRZJzxxIU5PSCloPT1zcjdDbzZYbl89M187RUxlaFRGYDlrS0cqWiQnRixpSik4PypOcCJWLHI3Q282WG5fPTNfQWUjZ2doR2tRR0RTRj9icXM5QCg2I09SclFHKDtCIVppUGJkZ0dzVm4jYT9yOCJzRVhWc0cpenp6ISEhISJwOyNTXmYsSjM1YzArZz9QaGJFaVtlaWhzLTRiU1ktZjMucE5pMSlFXl42KFpiREd1IlpmQSVWI0NlP1JoVGpILVZwJD0iJCczdWVNPis/X2ovTVZUSWtFLCpjSGhOS2JUWGIuTzVKLTtwVHEzZFdVZ1cuTGNocHMpUmkmclJVMy09Pi9BM3FKQSRUKjZ0WG5URXBmL2Q0UlItLU5WOzdYW3RJYF16enp6enp6eiEuM0tgZTVOL2NoRkZSaiNvTGUsRVJxQ1dMUlhqXF0oXDdbWSY/QzlnTzZbLFFcIzlMR09vMjlaRkFsKW8qOWImcnJAQnJJUU8vVUw+WENLSWw3NitIUmpQLFQua0tcP2heazhqMTRhZUQ/PT9tbzNfNnRcKVkkaiNDZVcyIS4tNUY0LmUzXWkkPmNNcSxVZVw8dClFUCdpcCRgLnVfTllycj9lbWVvLGFya0JidEE7O0EvLklWLkRVZj1FZWh6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6eno1UUJDfj5lbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EtQm9sZCAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjIgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iago1IDAgb2JqCjw8Ci9Db250ZW50cyAxMyAwIFIgL01lZGlhQm94IFsgMCAwIDYxMiA3OTIgXSAvUGFyZW50IDEyIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdIC9YT2JqZWN0IDw8Ci9Gb3JtWG9iLjg4MzQ0NzE0YWE2Y2E1N2U4ZjA3YWQ3Y2YxZjBkYzkzIDMgMCBSCj4+Cj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago2IDAgb2JqCjw8Ci9Db250ZW50cyAxNCAwIFIgL01lZGlhQm94IFsgMCAwIDYxMiA3OTIgXSAvUGFyZW50IDEyIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago3IDAgb2JqCjw8Ci9Db250ZW50cyAxNSAwIFIgL01lZGlhQm94IFsgMCAwIDYxMiA3OTIgXSAvUGFyZW50IDEyIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9Db250ZW50cyAxNiAwIFIgL01lZGlhQm94IFsgMCAwIDYxMiA3OTIgXSAvUGFyZW50IDEyIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago5IDAgb2JqCjw8Ci9Db250ZW50cyAxNyAwIFIgL01lZGlhQm94IFsgMCAwIDYxMiA3OTIgXSAvUGFyZW50IDEyIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iagoxMCAwIG9iago8PAovUGFnZU1vZGUgL1VzZU5vbmUgL1BhZ2VzIDEyIDAgUiAvVHlwZSAvQ2F0YWxvZwo+PgplbmRvYmoKMTEgMCBvYmoKPDwKL0F1dGhvciAoYW5vbnltb3VzKSAvQ3JlYXRpb25EYXRlIChEOjIwMjYwMjE2MDAzMTIxKzAwJzAwJykgL0NyZWF0b3IgKGFub255bW91cykgL0tleXdvcmRzICgpIC9Nb2REYXRlIChEOjIwMjYwMjE2MDAzMTIxKzAwJzAwJykgL1Byb2R1Y2VyIChSZXBvcnRMYWIgUERGIExpYnJhcnkgLSBcKG9wZW5zb3VyY2VcKSkgCiAgL1N1YmplY3QgKHVuc3BlY2lmaWVkKSAvVGl0bGUgKHVudGl0bGVkKSAvVHJhcHBlZCAvRmFsc2UKPj4KZW5kb2JqCjEyIDAgb2JqCjw8Ci9Db3VudCA1IC9LaWRzIFsgNSAwIFIgNiAwIFIgNyAwIFIgOCAwIFIgOSAwIFIgXSAvVHlwZSAvUGFnZXMKPj4KZW5kb2JqCjEzIDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDQ4Ngo+PgpzdHJlYW0KR2F0JV05bEpOOChraEFXJ20jJEw+XnNKck8kSGhuWmo1Z1dKQE4tbUIqaT05YEdOJE1eVy8oQCY9IUVNLC9vbC5IIldfKktJRG5fbXJlXDsybjMqYTg7M3BuMXUrYSxqKSldRGNwOjc/by82IWg9Tis1Yi9oI2U2bVhqc29fS2M3T1M/YUsrbGJRLVY6WTRjKlpiUlpkSXErWDAqTVs3P1YkTkFkJCxlR3Q7XVwrczJyJmFzTjA+U1hDODVwbkdKXz4kQ0hMNCtEJlk9Ny1NSHRKXipiWzdhYl1nPT1aTWhoJnU2JUNxI0lIJ3JkWWZTMC87b29gaTotQGZIdVgnSUBlR2EzT3FiIUooSUtWKklpcS4vIjJDTWQzJFQ5aF9CZ1AhTEhqKVBgPnFiKXNaaSwpXl00XFQqWjZzVCtidGFsMV1qJyc2ZmFNTlg9VWBUaGtJXVlabyppamMjSUxeK01JPmctTDlRaidXak4iPENgKXBqcTtCPj9uKilQamVWUUc8bUViKyhgYS4tci5BT20xW003JkcmZzQuL0gva2w2K0RtUGJ1KnRuPWhza2FDdWA7Zz5fNiRZOSJAK0VOUmkyKDcqLE1BOWVHJz42YyxYIzlGcyNtblVgUiNqYVdiQztNLn4+ZW5kc3RyZWFtCmVuZG9iagoxNCAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCA4ODYKPj4Kc3RyZWFtCkdhdG06PnUwMy8nUmZHUlwuOS9RPCtaJlByNV91SjlbSGZzZFxfa2YtdXVwbkQxW3BvSnEkIypaKVxRZSY7VmdkRDwtJzNcYkAqQCJwNlYmQ3FtOzZedC9fJz5bWT5NT3AsNS8xLlxQazouP0QkTUk2SFxmNG07cUNwNVQ6O0EjaWEvNUFcWTdUXXMqOktQIzI7SVRfMm8pIlw7MTFDZWU4TjlXUT84N0Q2QiJxbkZTaGkuSllwN1InK3VkaiJFO1VxZGs4SmVmUVJAbW1MI2ZWb0MhJEozS2I+Lm5MI2I2Lmk/RSsnbnAlTEA+aVpoYEsnVF9GNC4pXWFQJlhGUVBMWDsjKTNOMjc2NFQjcWFLUzVaKlReYiI8Zl1LVyZgIWwhXCQ1NlpnR1NJcDUwRDs+QEoiJS85V251N1lLTkhgT0BlUFhjZEpXb2RjTEJVKTdjYGczMmYtV1JbZC9saXFGVDReYzJUY0oubENca1NuUXBZYXUzMTw5UXQ1QlctX2ZTdHQvOy8lQCg3RWlmanA3PjRXLV04LUlbK1xwRzNgJHIvUC9vUlpaM1F1Qj0oS1xddGAqTDwuTTgpdF42bk4wT0NES18ubkpwdFcwOT1FSDpBVU5VPSkrInRGNCovP1lwcmcqOENAYVZHPissZjFlImMvRTVcTi0zO2FkdS5SUXRNJVAvX14pTylLYCgzY0BRZE9Oa1ZcUDdPQVBMSC1PTSpmcWtndS9FXSolPF1tO3ArZ2ZIKGRJTTluc0pBQk5VO0k+bktOPVhqU0VCXWE6LSM5UTc5PiRLUmpwMVBJQ0hbOWY7S2lzOyhbVT9haW4kaEpTRlgrLEVnRVRvVzI1Zk91XEtAMU87cTlRQEpnX1FCbD1GTnFsOlhtMnVPITZjZHJmIjhRNTsxWFNEMzhKcWBqRTA9Ok0wYGkoMnUjVzheYSZXXGxdZlsrYiRyUTdHWmsjbU8zQGY1VlVvJVpxciVSKlxAZV9jOmk9W2VIXmhlR0NrX1pgKW5LRGpGRXIwNFVmZyNIW0gzTWJSPnBGQWFObidWWEglK2pqbi9nKCIkTHBOKCYuXzFyImVcT1Y2QFtFT3R0QFgxK25zLStNJGYtJzFZKz5RUmRUJnQtWkU0RjopYG8sb3NEQF5sQl8+a1ZbRXB0ZVhMTjtgcSUqUm5wfj5lbmRzdHJlYW0KZW5kb2JqCjE1IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDEyMTkKPj4Kc3RyZWFtCkdhdTBEPychdScnUmNUXEU/Q29QR0skSFlNQitvVkJrQnNwLG1eZzFXbk5kciQ4YyNvV3MjZGtzMVRpNFIxKkkqLHMrWDIiTlReJSpvRCRbI21SMjNcRztjISEuSU10az01cko1VmBTZ0hqN1xLNyoyIVxXJEliSmlPKWtFUS1FZEBRM14nVGIkaztLY0dwMmBOb0JLLWlJWzUpIUNtPkkzPipKOz9PLjh1V1RZWUczOEVKXipLZkEmV1Ilais0QiUyaXFLckgyckxVMEwqPCtZRWhFZ11jLGsjcUpQbilfKSdsVSVIOlFEQ1tfKi80RFE+XVsna0pbWW5pSFxfXG5GbTshUVlCYExhRi1lZCRXTWljPHRlPl83U1VCK18jZlJETC9mZHVwS2hhZGwzLkc7XUduXGhqXio4YS5YPzIlWklvYFlfaW1EOmQ7OnBmR0whLzVLSl9tYV0jXUdHcE8pcyZtQWQrRDwkQ1hSKyw3XS5qI0InNCNKdS1JSmVnR0xlLVVPUlo3ZSgvVVhMYGw6Yi1lJkBbdSZeUEZbLElZcD4xOWNVQTQ7aW9LKG9KZkxbYVdvQ2FsWmU2WSFeMGA9c3BAIjskXTMtI2NZS1A9PCkjazJZTVZRPWpwY2JQSS09K0tlYmdyaW1NT0pebjtcXSlONToxdTs6MkEmQjdCaDxwQEZvKGwvK21UcGNYbmwhYGZIbWprRFhQOkV1Q1UkUj5hcVhEUUtCb1U0dEsjRXRYSUZkQic1dS01PGQvXGR1R1FsZkFiQm9Rc29eI0MqaDBrVT9lVk4+RzxeJWkxLiVAclIoayNTJkY5QGkrVzgyPiJSbFE3Z1hkOmRXc1QtZTA+aE4kKDBJNzFeckZjVWB1Ym4wIXQoX0YmNSlYZUpZa1ZGMktzXVdeJzw3RllCQEtvK2BBMkAmTzQwSz4jLTtXJVhiZlZdOzdmcVlrMDxiW3QtZHMqTXAjWWY1WSNpOT8uZzVFMFFLSypxWy5ZLjVAa1cqIktdP2BZLEF1cllKTWZrRj9IXHQvTnJXST9oRmI4Q2MmLUYyMV5maEs6JkJgbjdoUF5iaG91clYybFlYMF1iIWhwRGQ9UmAuKlktc1BCbj5pNiozWTsnJ19IJlBWP2BbTkhGO0ltN0AlZ2pJSXUpRnAwS0kuZ2cyXWAwLUYjblNBc0E3SzpbSk1xN09kaExxXEFgYklabCZAOkhgYldXcVIpN1wrREYha2A4UUBqTENMVyZqNls6PmEkL11WJmJaTiFqOT5CUnRPck0wLUFnJ2UxTC9ocUA8MjFRRSooLWRoUTApMyg5SEJdU242PEhET0o1MmtkJlsrRUpYXmNsVzxJO1ZJSnI2P1ZrQyVRXVQyYVowVCFCUHJjMSNCXWFTN0pVamdaJTsnQkY9XmFaVyVIJF5aSm4oND1jbFdkci1IaCZObiZhR0AzbFlGJk1hX1ZgZVtkXTtrLUVtSlxNbTJ1aHNoJXMiN3VqQEZiIkEjVFhDIztsbV1VVz8mOF8vPS1pXXBmIjlUOk9VVkVnYkVyUDhaVVdrXCk9ZSQ8dU8zZ1whXSspN3BmNUFMV0lnMU5yLzkwPG85dC9kQCFCQVZbbnQhJ3VjQ3F1fj5lbmRzdHJlYW0KZW5kb2JqCjE2IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDEwMjYKPj4Kc3RyZWFtCkdhdTEtOWxITGQmO0taTCdsdVc/JmxINnRec1BuX2FkJi1nMGcybmRBT0FANk49QE11PDt1VjReKz0qQEJsVSdxImooNjJIIkxbTypATUtzVVpNTXAjcXVlR19ePmVVNjE+LlozIStbPE4uTmpARTFddTJxcDBBLSg3MGRrKmNaVDRXSWArNTFQWlYuLmdsMSJxSzguMm5waHEvcW49OFctYnNfLS1BQE5PXjdgdCtoQ2pgPCtWRl1LQ050RGYmcT05KnEuSUMiJS9hNVIvZzBvcV8uRS1gVj89MVdWK04yb0A+QGBTO01RJ2ZlOVhLcWN1RWAsM11BQyhCZl8tXjY9T0ROY1ImdWcsXDwyVkBScyozNXIiJHMsS0ZTakRMYD1yZyhAWEVAOSU8UC9gOXVdciI9Y0VoTV8nRT1zIzglUnA5byZcOjQmQ05MaCIhRDw8ZGI7Ljw6RksqcF9WRj8wYytoPEleLUFjPlMvPnVYailbPjQnIU1HOURRZV9HZ1I7KjlMKkUwVmJRcCxgVlJnJlhiXyFFNXNRT1tPTDpYNWUmUlJISlAuW2MvKDMzRmZhMyxKbDIlQ1FtbEwlXTMka1BJWUlPOUE2UTdwV0NhKmVdOUY8ZW9AOnRYVS5fb1hSP3IwbWByIyEzKT89SEZXTWlLRydEPVNUL2ZUREQlTVV0Umg0IXU1Rz1xRyxnZUAtJCZrMU43QyJaMUFDT2YvaWRUZGAmZFBfNGBcXmhkMXVIKFg+I29WdDdfZE8lQzIpXD8xR2kpQWpdYy9PJlJyQVg/Zy01QW46JUkqbFwzWC8iKzJyK2U6YHI6RFQuWDhFLmdZalZHbzlgYyNeWUgnUixfbyRLISM4Ymxsazk/LHVtbSMtPF5DViEmWSFFRlomaWYzVnMjWU4xT3AtQCVJVzYnQ087JSduKzxmYiYvKU1kQEwwUiVoJGBacWtuMlVtZFhsR1ZDKzVga2NvTFgyUEZ0Z1JcLVpdZFgwYjwtTipMLzdFVVxHQShKUGgvPTZkPDM4JlIsKDFPYlUtKDNPSEopaCorNyMqK15VNnREbE1HLGFwIk1KJGhJZFk4P1ZVSnU1OGtCWmNhW0ttJic3UmheLi5RVVFvJyNmPWVFdV5DP0VYdF81K1JgZ1VsUThrQSxgJmpzKV5KXWdCbldeaSlyTUVNWW44OD5lMHBvVzVbZGlVK0dMVispIjo6SWxFaGQ8NywxYytMXEVOR0ZhPEZVNDItM1NCbEAuM3MmYFJxM3NjayFcbCllPT10PDpgJWtBaG44NyFibE5fb2pDYD84SDdYQmdvVzZvcF8zXE9gSlgzLEtSdCc8MSVXYyg1amFPRkhpOVYhQVMvbGt+PmVuZHN0cmVhbQplbmRvYmoKMTcgMCBvYmoKPDwKL0ZpbHRlciBbIC9BU0NJSTg1RGVjb2RlIC9GbGF0ZURlY29kZSBdIC9MZW5ndGggODA3Cj4+CnN0cmVhbQpHYXUwQTlsSmBOJkFAWmNrLmktc09Mci1dJitAbWhWS0dtKSdXYEBVPlRDJFw9KlBgJ1VGUTtYajBhalQjdFwhbU9CQlZuSDFUbV5SOV4uJkooNEVNRWUqSFleLl1xTyMwQEsrcEdhRV8rQSloWm5NUidTJWFUL1FZVicnZk1VRG8qIjNbYHI3Z1tfL19WczEmLyJhP1Q4XDAtdU0kYzRlOGhuLj5fSjtuXDpyYlhlbG5wJGM6MFs5LyZJIVgwaVNvM1FCKk5nJT0tbyRITD8sQHA2b2RPMDpzcVhETzFnOVdQXiVhZzQxb2ooPFtLYzZKbW8mSEZSb1ghRm4nK242aF9qKT5iSyNmWmBBa2hNNiRBPzIqbjReLjJHaTZIK1FlbyhMVnA8SVlJT0BDcVNwbS5tTippKj9FWipWTl42PzBkSFM+XGFPTzddQkoha0FPLGxKSiNdMUQyO3ArOmFLc1hiL2trOWg8c1ppPHIlaCstQlJaRUllQ0YqSGxGK1BqWkxOQlkuWiFKZGFOXjpgKzZhMSZSJDtgJEc7ZVlIW1onMyxhO3JlL2BERE8yKFxhOC8tLUNwLyVpOi5AXjBUYyQ1L047KTAkUFM1WC9yUSg+L1l1ZXEyUC0jTGBnKVxYRjkyZVJXWE5Naj8sQ1A/ZmxRW01saio+RTE9UzslcjY1QTpEUzJoQTM3RkkqPihVOkQ6QypaXSRNJ1UoaUU/XytpaiZXRERwQzc8bU4rZF06IVlfX1FrXzVRcCRxZUZeZkUmQVwnVTFaWi9bVzg5KTEpLUQwKjUrZ2pcMGA3JlpkcmRUOD5HXkRfP1Y1OEdlZXJRXWBecHBVS1I2Pj9zPnJcaDIqViokZSFjaDI2V0IsKnFDVURdUVNuJ2FlTXAqNlMpRVNzVm8jV3E7K083J0BDWFZGJiZmP0RxRFwsXmJHPlU+XGhILygjXFd1NDxTL3M7UEdKZmk7PGNEblZSQzJwWFNocjhFaSVRIjFySG1sVVpUMTFYZmokR2hDODhaTFU/Ti0yLUBrUGU0TTFGKW4yPkVmOCwxKnVAVVxhQkBHKWJNfj5lbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCAxOAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwNjEgMDAwMDAgbiAKMDAwMDAwMDEwMiAwMDAwMCBuIAowMDAwMDAwMjA5IDAwMDAwIG4gCjAwMDAwMjc1NjIgMDAwMDAgbiAKMDAwMDAyNzY3NCAwMDAwMCBuIAowMDAwMDI3OTMyIDAwMDAwIG4gCjAwMDAwMjgxMjcgMDAwMDAgbiAKMDAwMDAyODMyMiAwMDAwMCBuIAowMDAwMDI4NTE3IDAwMDAwIG4gCjAwMDAwMjg3MTIgMDAwMDAgbiAKMDAwMDAyODc4MiAwMDAwMCBuIAowMDAwMDI5MDQ0IDAwMDAwIG4gCjAwMDAwMjkxMjggMDAwMDAgbiAKMDAwMDAyOTcwNSAwMDAwMCBuIAowMDAwMDMwNjgyIDAwMDAwIG4gCjAwMDAwMzE5OTMgMDAwMDAgbiAKMDAwMDAzMzExMSAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9JRCAKWzxiZWJlZjk1YmExYzRiMzBhMjliMzIzZTg2ODU1OTMzYj48YmViZWY5NWJhMWM0YjMwYTI5YjMyM2U4Njg1NTkzM2I+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDExIDAgUgovUm9vdCAxMCAwIFIKL1NpemUgMTgKPj4Kc3RhcnR4cmVmCjM0MDA5CiUlRU9GCg==" download="Jamie_Zug_Financial_Report_Jan_2026.pdf" style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(245, 197, 24, 0.15); border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 0.5rem 1rem; border-radius: 0.5rem; text-decoration: none; font-size: 0.85rem; font-weight: 500; margin-bottom: 1.5rem; transition: all 0.3s ease;">
+                        <span style="font-size: 1.1rem;">📄</span> Download Branded Financial Report (PDF)
+                    </a>
+                    <div class="metric-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Total Assets</div>
+                            <div class="metric-value positive">$261.6K</div>
+                            <div class="metric-change">Jan 31, 2026</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">Net Loss (Jan 2026)</div>
+                            <div class="metric-value negative">($7.2K)</div>
+                            <div class="metric-change warning">Investment phase</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">Property Assets</div>
+                            <div class="metric-value positive">$198.5K</div>
+                            <div class="metric-change">Land & Building (net)</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">Cash on Hand</div>
+                            <div class="metric-value">$9.1K</div>
+                            <div class="metric-change">Operating capital</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3><span>🏢</span> Portfolio Structure</h3>
+                <ul>
+                    <li><strong>5 LLC Portfolio:</strong> Bard & Barrister, Crosswicks RE, Dispatch Law, Lantern Path, and Nest & Sky operating under consolidated reporting</li>
+                    <li><strong>Crosswicks RE LLC:</strong> Real estate holding entity with $198.5K in property assets (net of depreciation) for residential rental purposes</li>
+                    <li><strong>Startup Ventures:</strong> Four additional LLCs represent side projects and startup ventures in development/early stage with varying business models</li>
+                    <li><strong>Consolidated Losses:</strong> Total loss of $46,929 across all entities (Jul 2025 - Jan 2026) during setup and development phase</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">📊</span> Executive Summary</h2>
+                <p style="line-height: 1.8; color: var(--text-secondary); margin-bottom: 1rem;">
+                    Jamie Zug operates a portfolio of <strong style="color: var(--accent-purple);">five LLCs</strong> with diverse business models. <strong style="color: var(--text-primary);">Crosswicks RE LLC</strong> holds $198.5K in residential property assets (net of $2,241 depreciation), while <strong style="color: var(--text-secondary);">Bard & Barrister, Dispatch Law, Lantern Path, and Nest & Sky</strong> represent startup ventures and side projects in various stages of development.
+                </p>
+                <p style="line-height: 1.8; color: var(--text-secondary);">
+                    The consolidated portfolio shows <strong style="color: var(--red);">$46,929 in total losses</strong> across all entities with zero revenue generation. Nest & Sky LLC accounts for the largest portion of operating costs ($34.7K loss) with salaries and professional fees, while Crosswicks RE shows $6.6K in losses including depreciation. The portfolio is funded by <strong style="color: var(--accent-gold);">$295,015 in shareholder contributions</strong> with $9,101 in operating cash.
+                </p>
+            </div>
+
+            <div class="chart-grid">
+                <div class="section">
+                    <h2 class="section-header">Monthly Net Income Trend</h2>
+                    <div class="chart-container">
+                        <canvas id="netIncomeTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-header">Expense Breakdown (YTD)</h2>
+                    <div class="chart-container">
+                        <canvas id="expenseBreakdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">🏢</span> LLC Portfolio Breakdown</h2>
+                <div class="insight-grid">
+                    <div class="insight-card" style="border-left: 3px solid var(--red);">
+                        <h4 style="color: var(--red);">Bard & Barrister LLC</h4>
+                        <p><strong>Net Loss:</strong> ($5,000)</p>
+                        <p style="margin-top: 0.5rem;">Legal/professional fees only. Legal services or consulting venture in setup phase with reduced activity.</p>
+                    </div>
+                    <div class="insight-card" style="border-left: 3px solid var(--accent-gold);">
+                        <h4 style="color: var(--accent-gold);">Crosswicks RE LLC</h4>
+                        <p><strong>Net Loss:</strong> ($6,579)</p>
+                        <p style="margin-top: 0.5rem;">Real estate holding entity. Contains $198.5K property assets (net of depreciation). Residential rental focus.</p>
+                    </div>
+                    <div class="insight-card" style="border-left: 3px solid var(--accent-green);">
+                        <h4 style="color: var(--accent-green);">Dispatch Law LLC</h4>
+                        <p><strong>Net Loss:</strong> ($309)</p>
+                        <p style="margin-top: 0.5rem;">Minimal activity. Legal setup costs only. Early-stage legal tech or services venture.</p>
+                    </div>
+                    <div class="insight-card" style="border-left: 3px solid var(--accent-purple);">
+                        <h4 style="color: var(--accent-purple);">Lantern Path LLC</h4>
+                        <p><strong>Net Loss:</strong> ($387)</p>
+                        <p style="margin-top: 0.5rem;">Minimal activity. Legal/professional fees only. Project in conceptual or planning phase.</p>
+                    </div>
+                    <div class="insight-card" style="border-left: 3px solid var(--accent-orange);">
+                        <h4 style="color: var(--accent-orange);">Nest & Sky LLC</h4>
+                        <p><strong>Net Loss:</strong> ($34,654)</p>
+                        <p style="margin-top: 0.5rem;">Primary operating entity. Full payroll ($14.8K), G&A expenses ($33.3K). Most active operations.</p>
+                    </div>
+                    <div class="insight-card" style="border-left: 3px solid var(--text-primary); background: rgba(245, 197, 24, 0.1);">
+                        <h4 style="color: var(--text-primary);">Consolidated Total</h4>
+                        <p><strong>Total Loss:</strong> ($46,929)</p>
+                        <p style="margin-top: 0.5rem;">All entities pre-revenue. Funded by $295K shareholder contributions. Mix of real estate holding and startup ventures.</p>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(139, 92, 246, 0.1); border-radius: 0.75rem; border-left: 4px solid var(--accent-purple);">
+                    <h4 style="color: var(--accent-purple); margin-bottom: 1rem; font-weight: 600;">Entity Strategy & Focus</h4>
+                    <ul style="color: var(--text-secondary); line-height: 1.8; padding-left: 1.5rem;">
+                        <li><strong>Crosswicks RE:</strong> Real estate income activation priority - property ready for rental revenue</li>
+                        <li><strong>Nest & Sky:</strong> Primary operating company with full team - needs revenue model clarification and activation</li>
+                        <li><strong>Bard & Barrister:</strong> High legal setup costs suggest service-based business - needs go-to-market strategy</li>
+                        <li><strong>Dispatch Law & Lantern Path:</strong> Minimal activity suggests pilot/concept phase - evaluate viability vs. focus</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financials Section -->
+        <div class="content-section" id="financials">
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">📈</span> Profit & Loss Statement (May 2025 - Jan 2026)</h2>
+                <div style="overflow-x: auto;">
+                <table style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 160px;">Account</th>
+                            <th>May 25</th>
+                            <th>Jun 25</th>
+                            <th>Jul 25</th>
+                            <th>Aug 25</th>
+                            <th>Sep 25</th>
+                            <th>Oct 25</th>
+                            <th>Nov 25</th>
+                            <th>Dec 25</th>
+                            <th style="background: rgba(245, 197, 24, 0.15);">2025</th>
+                            <th>Jan 26</th>
+                            <th style="background: rgba(245, 197, 24, 0.15);">2026</th>
+                            <th style="background: rgba(245, 197, 24, 0.25);">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>REVENUE</strong></td>
+                            <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                            <td style="background: rgba(245, 197, 24, 0.1);">—</td>
+                            <td>—</td>
+                            <td style="background: rgba(245, 197, 24, 0.1);">—</td>
+                            <td style="background: rgba(245, 197, 24, 0.15);">$0</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>Gross Profit</strong></td>
+                            <td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td><td><strong>—</strong></td>
+                            <td style="background: rgba(245, 197, 24, 0.1);"><strong>$0</strong></td>
+                            <td><strong>—</strong></td>
+                            <td style="background: rgba(245, 197, 24, 0.1);"><strong>$0</strong></td>
+                            <td style="background: rgba(245, 197, 24, 0.15);"><strong>$0</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>OPERATING EXPENSES</strong></td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background: rgba(245, 197, 24, 0.1);"></td><td></td><td style="background: rgba(245, 197, 24, 0.1);"></td><td style="background: rgba(245, 197, 24, 0.15);"></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Payroll Expenses</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="negative">($837)</td>
+                            <td class="negative">($1,555)</td>
+                            <td class="negative">($1,741)</td>
+                            <td class="negative">($2,685)</td>
+                            <td class="negative">($5,172)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($11,990)</strong></td>
+                            <td class="negative">($2,288)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($2,288)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($14,278)</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Accounting Fees</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="negative">($925)</td>
+                            <td>—</td>
+                            <td class="negative">($1,667)</td>
+                            <td class="negative">($1,667)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($4,259)</strong></td>
+                            <td class="negative">($1,667)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($1,667)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($5,926)</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Legal & Professional</td>
+                            <td class="negative">($5,300)</td>
+                            <td>—</td>
+                            <td class="negative">($309)</td>
+                            <td class="negative">($11,866)</td>
+                            <td class="negative">($709)</td>
+                            <td class="negative">($107)</td>
+                            <td class="negative">($60)</td>
+                            <td class="negative">($2,639)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($20,990)</strong></td>
+                            <td class="negative">($1,772)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($1,772)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($22,762)</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Office/Ads/Comms</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="negative">($113)</td>
+                            <td class="negative">($4,816)</td>
+                            <td class="negative">($1,456)</td>
+                            <td class="negative">($1,169)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($7,554)</strong></td>
+                            <td class="negative">($1,069)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($1,069)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($8,623)</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Insurance & Other</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="negative">($498)</td>
+                            <td>—</td>
+                            <td class="negative">($443)</td>
+                            <td class="negative">($760)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($1,701)</strong></td>
+                            <td>—</td>
+                            <td style="background: rgba(245, 197, 24, 0.1);"><strong>—</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($1,701)</strong></td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>Total Operating Expenses</strong></td>
+                            <td class="negative"><strong>($5,300)</strong></td>
+                            <td><strong>—</strong></td>
+                            <td class="negative"><strong>($309)</strong></td>
+                            <td class="negative"><strong>($12,703)</strong></td>
+                            <td class="negative"><strong>($3,800)</strong></td>
+                            <td class="negative"><strong>($6,664)</strong></td>
+                            <td class="negative"><strong>($6,311)</strong></td>
+                            <td class="negative"><strong>($11,407)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($46,494)</strong></td>
+                            <td class="negative"><strong>($6,796)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($6,796)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($53,290)</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Other Income/(Expense)</strong></td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Other Income</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="positive">$400</td>
+                            <td class="positive" style="background: rgba(245, 197, 24, 0.1);"><strong>$400</strong></td>
+                            <td>—</td>
+                            <td style="background: rgba(245, 197, 24, 0.1);"><strong>—</strong></td>
+                            <td class="positive" style="background: rgba(245, 197, 24, 0.15);"><strong>$400</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="indent">Depreciation</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td class="negative">($448)</td>
+                            <td class="negative">($448)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($896)</strong></td>
+                            <td class="negative">($448)</td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($448)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($1,344)</strong></td>
+                        </tr>
+                        <tr class="total-row" style="background: rgba(239, 68, 68, 0.1);">
+                            <td><strong>NET INCOME</strong></td>
+                            <td class="negative"><strong>($5,300)</strong></td>
+                            <td><strong>—</strong></td>
+                            <td class="negative"><strong>($309)</strong></td>
+                            <td class="negative"><strong>($12,703)</strong></td>
+                            <td class="negative"><strong>($3,800)</strong></td>
+                            <td class="negative"><strong>($6,664)</strong></td>
+                            <td class="negative"><strong>($6,759)</strong></td>
+                            <td class="negative"><strong>($11,455)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($46,990)</strong></td>
+                            <td class="negative"><strong>($7,244)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.1);"><strong>($7,244)</strong></td>
+                            <td class="negative" style="background: rgba(245, 197, 24, 0.15);"><strong>($54,234)</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">💼</span> Balance Sheet (January 31, 2026)</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    <div>
+                        <h3 style="color: var(--accent-gold); margin-bottom: 1rem; font-size: 1.125rem;">Assets</h3>
+                        <table>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Current Assets</strong></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Business Checking (Crosswicks)</td>
+                                    <td class="positive">$3,322</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Business Checking (Nest & Sky)</td>
+                                    <td class="positive">$5,779</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Contributions from Jamie</td>
+                                    <td class="positive">$15,000</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Loan to Employee</td>
+                                    <td class="positive">$39,000</td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td><strong>Total Current Assets</strong></td>
+                                    <td class="positive"><strong>$63,101</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Fixed Assets</strong></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Land</td>
+                                    <td class="positive">$50,188</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Property Purchase</td>
+                                    <td class="positive">$150,563</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Accumulated Depreciation</td>
+                                    <td class="negative">($2,241)</td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td><strong>Total Fixed Assets</strong></td>
+                                    <td class="positive"><strong>$198,510</strong></td>
+                                </tr>
+                                <tr class="total-row" style="background: rgba(16, 185, 129, 0.15);">
+                                    <td><strong>TOTAL ASSETS</strong></td>
+                                    <td class="positive"><strong>$261,611</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h3 style="color: var(--accent-purple); margin-bottom: 1rem; font-size: 1.125rem;">Liabilities & Equity</h3>
+                        <table>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Current Liabilities</strong></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Accounts Payable</td>
+                                    <td class="negative">$4,383</td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td><strong>Total Liabilities</strong></td>
+                                    <td class="negative"><strong>$4,383</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Shareholders' Equity</strong></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Safe Investments</td>
+                                    <td class="positive">$15,000</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Shareholders Contributions</td>
+                                    <td class="positive">$295,015</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Retained Earnings</td>
+                                    <td class="negative">($45,543)</td>
+                                </tr>
+                                <tr>
+                                    <td class="indent">Net Income (Jan 2026)</td>
+                                    <td class="negative">($7,245)</td>
+                                </tr>
+                                <tr class="total-row" style="background: rgba(16, 185, 129, 0.15);">
+                                    <td><strong>Total Equity</strong></td>
+                                    <td class="positive"><strong>$257,227</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">🏢</span> Profit & Loss by Class (Jul 2025 - Jan 2026)</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Bard & Barrister</th>
+                                <th>Crosswicks RE</th>
+                                <th>Dispatch Law</th>
+                                <th>Lantern Path</th>
+                                <th>Nest & Sky</th>
+                                <th>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="total-row">
+                                <td><strong>Gross Profit</strong></td>
+                                <td><strong>$0</strong></td>
+                                <td><strong>$0</strong></td>
+                                <td><strong>$0</strong></td>
+                                <td><strong>$0</strong></td>
+                                <td><strong>$0</strong></td>
+                                <td><strong>$0</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>OPERATING EXPENSES</strong></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Salaries & Wages - G&A</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($9,708)</td>
+                                <td class="negative">($9,708)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Payroll Taxes - G&A</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($1,122)</td>
+                                <td class="negative">($1,122)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Contractors - G&A</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($868)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($3,500)</td>
+                                <td class="negative">($4,368)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Payroll Fees</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($180)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($500)</td>
+                                <td class="negative">($680)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Accounting Fees</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($575)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($4,733)</td>
+                                <td class="negative">($5,308)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Office Expense</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($922)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($3,259)</td>
+                                <td class="negative">($4,181)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Office Equipment</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($337)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($337)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Communications</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($228)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($228)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Advertisements</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($1,793)</td>
+                                <td class="negative">($1,793)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Insurance</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($311)</td>
+                                <td class="negative">($311)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Banking & Financial Fees</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($95)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($95)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Legal & Professional</td>
+                                <td class="negative">($5,000)</td>
+                                <td class="negative">($1,009)</td>
+                                <td class="negative">($309)</td>
+                                <td class="negative">($387)</td>
+                                <td class="negative">($10,129)</td>
+                                <td class="negative">($16,834)</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Business Taxes & Licenses</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($125)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($125)</td>
+                            </tr>
+                            <tr class="total-row">
+                                <td><strong>Total Operating Expenses</strong></td>
+                                <td class="negative"><strong>($5,000)</strong></td>
+                                <td class="negative"><strong>($4,339)</strong></td>
+                                <td class="negative"><strong>($309)</strong></td>
+                                <td class="negative"><strong>($387)</strong></td>
+                                <td class="negative"><strong>($35,054)</strong></td>
+                                <td class="negative"><strong>($45,089)</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Other Income / (Expenses)</strong></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Other Income</td>
+                                <td class="positive">$0</td>
+                                <td class="positive">$0</td>
+                                <td class="positive">$0</td>
+                                <td class="positive">$0</td>
+                                <td class="positive">$400</td>
+                                <td class="positive">$400</td>
+                            </tr>
+                            <tr>
+                                <td class="indent">Depreciation</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($2,241)</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">$0</td>
+                                <td class="negative">($2,241)</td>
+                            </tr>
+                            <tr class="total-row" style="background: rgba(239, 68, 68, 0.1);">
+                                <td><strong>NET INCOME</strong></td>
+                                <td class="negative"><strong>($5,000)</strong></td>
+                                <td class="negative"><strong>($6,579)</strong></td>
+                                <td class="negative"><strong>($309)</strong></td>
+                                <td class="negative"><strong>($387)</strong></td>
+                                <td class="negative"><strong>($34,654)</strong></td>
+                                <td class="negative"><strong>($46,929)</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Insights Section -->
+        <div class="content-section" id="insights">
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">💡</span> Key Insights & Strategic Position</h2>
+                <div class="insight-grid">
+                    <div class="insight-card">
+                        <h4>Portfolio Structure</h4>
+                        <p>Five distinct LLCs with different business models: 1 real estate holding (Crosswicks RE), 1 primary operating entity (Nest & Sky), 3 early-stage ventures (Bard & Barrister, Dispatch Law, Lantern Path).</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Pre-Revenue Across All Entities</h4>
+                        <p>Zero revenue through January 2026 across entire portfolio (except $400 other income). All $47K in losses represent setup, legal, and operating costs during development phase.</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Capital Allocation</h4>
+                        <p>$295K in shareholder contributions fund operations across all entities. Nest & Sky ($34.7K loss) accounts for 74% of total portfolio burn.</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Real Estate Asset Base</h4>
+                        <p>Crosswicks RE holds $198.5K in property assets (net of $2.2K depreciation). This represents 76% of total portfolio assets and key near-term revenue opportunity.</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Operating vs. Holding Entities</h4>
+                        <p>Nest & Sky shows active operations with payroll ($14.8K) and professional fees. Other entities primarily show legal/setup costs suggesting early formation or holding structures.</p>
+                    </div>
+                    <div class="insight-card">
+                        <h4>Portfolio Rationalization Needed</h4>
+                        <p>Five parallel entities without revenue creates complexity. Need focus on 1-2 viable entities with clear paths to revenue vs. maintaining five loss-making structures.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-header"><span class="section-icon">🎯</span> Strategic Priorities</h2>
+                
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-label">Revenue Activation</div>
+                        <div class="stat-value" style="color: var(--red);">Critical</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Property Utilization</div>
+                        <div class="stat-value" style="color: var(--accent-orange);">Priority</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Cash Management</div>
+                        <div class="stat-value" style="color: var(--accent-gold);">Monitor</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Break-Even Goal</div>
+                        <div class="stat-value" style="color: var(--accent-purple);">Q2 2026</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(239, 68, 68, 0.1); border-radius: 0.75rem; border-left: 4px solid var(--red);">
+                    <h4 style="color: var(--red); margin-bottom: 1rem; font-weight: 600;">Critical Actions Required</h4>
+                    <ul style="color: var(--text-secondary); line-height: 1.8; padding-left: 1.5rem;">
+                        <li><strong>Revenue Activation (Crosswicks RE):</strong> Implement rental strategy for $198.5K residential property to generate immediate income stream</li>
+                        <li><strong>Nest & Sky Strategy:</strong> Clarify business model and revenue plan for primary operating entity with $34.7K total burn</li>
+                        <li><strong>Portfolio Rationalization:</strong> Evaluate which of 5 LLCs have viable paths to revenue vs. candidates for wind-down/consolidation</li>
+                        <li><strong>Employee Loan Recovery:</strong> Establish repayment terms for $39K employee loan to improve working capital position</li>
+                        <li><strong>Burn Rate Management:</strong> $47K loss across 5 entities unsustainable without revenue; prioritize 1-2 entities with clear monetization</li>
+                    </ul>
+                </div>
+
+                <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(245, 197, 24, 0.1); border-radius: 0.75rem; border-left: 4px solid var(--accent-gold);">
+                    <h4 style="color: var(--accent-gold); margin-bottom: 1rem; font-weight: 600;">Revenue Activation Scenarios</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                        <div style="background: rgba(26, 26, 26, 0.5); padding: 1rem; border-radius: 0.5rem;">
+                            <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Scenario 1: Full Rental</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-green);">$10K/mo</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem;">Positive cash flow</div>
+                        </div>
+                        <div style="background: rgba(26, 26, 26, 0.5); padding: 1rem; border-radius: 0.5rem;">
+                            <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Scenario 2: Partial Lease</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-gold);">$5K/mo</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem;">Near break-even</div>
+                        </div>
+                        <div style="background: rgba(26, 26, 26, 0.5); padding: 1rem; border-radius: 0.5rem;">
+                            <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Current State</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--red);">$0/mo</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem;">$7K monthly burn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 58" style="height: 50px; margin-bottom: 0.5rem;"><g transform="scale(1) translate(10, 10)"><g transform="matrix(2.6449021867258327,0,0,2.6449021867258327,0.9556043990547832,-15.367969958469999)" fill="#ffffff"><path d="M14.414 20.19531 l-3.1152 0 l-0.9375 -1.9336 l-2.7344 0 l0 -2.7148 l1.4063 0 l-2.002 -4.1113 l-4.2773 8.7598 l-3.1152 0 l7.3926 -14.385 z M38.954765625 6.122999999999999 l-11.445 14.072 l-3.5742 0 l5.7227 -7.0313 l-5.7227 -7.041 l3.5742 0 l3.9355 4.8438 l3.9453 -4.8438 l3.5645 0 z M35.234765625 15.6152 l3.7207 4.5801 l-3.5742 0 l-1.9336 -2.373 z M48.5449225 11.8066 l6.8164 0 l0 2.7148 l-6.8164 0 l0 -2.7148 z M48.5449225 17.4805 l11.318 0 l0 2.7148 l-11.318 0 l0 -2.7148 z M48.5449225 6.1129999999999995 l11.318 0 l0 2.7148 l-11.318 0 l0 -2.7148 z M79.1406 14.511700000000001 l-3.4375 0 l0 -2.7148 l3.4375 0 l0 2.7148 z M81.426 6.122999999999999 l0 2.7148 l-8.8574 0 l0 11.357 l-2.8125 0 l0 -14.072 l11.67 0 z M91.347656875 6.122999999999999 l2.8125 0 l0 14.072 l-2.8125 0 l0 -14.072 z"/></g></g></svg>
+            <p style="margin-top: 0.25rem;">Sharper Finance. Stronger Decisions.</p>
+            <p style="margin-top: 0.5rem;">Axe Financial LLC • <a href="https://www.axe.financial" style="color: var(--accent-gold); text-decoration: none;">www.axe.financial</a> • Proprietary & Confidential</p>
+        </footer>
+    </div>
+
+    <script>
+        // Chart configurations
+        Chart.defaults.color = '#a0a0a0';
+        Chart.defaults.borderColor = '#2d2d2d';
+        Chart.defaults.font.family = 'Inter';
+
+        // Net Income Trend Chart
+        const netIncomeTrendCtx = document.getElementById('netIncomeTrendChart').getContext('2d');
+        new Chart(netIncomeTrendCtx, {
+            type: 'line',
+            data: {
+                labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'],
+                datasets: [{
+                    label: 'Net Income',
+                    data: [-5300, 0, -309, -12703, -3800, -6664, -6759, -11455, -7244],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1a1a1a',
+                        titleColor: '#f1f5f9',
+                        bodyColor: '#a0a0a0',
+                        borderColor: '#2d2d2d',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return '($' + Math.abs(context.parsed.y).toLocaleString() + ')';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        max: 0,
+                        ticks: {
+                            callback: function(value) {
+                                return '($' + (Math.abs(value)/1000) + 'K)';
+                            }
+                        },
+                        grid: {
+                            color: '#2d2d2d'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Expense Breakdown Chart
+        const expenseBreakdownCtx = document.getElementById('expenseBreakdownChart').getContext('2d');
+        new Chart(expenseBreakdownCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Legal & Professional', 'Payroll Expenses', 'Accounting', 'Office/Ads', 'Contractors', 'Other'],
+                datasets: [{
+                    data: [16834, 15877, 5308, 5974, 4368, 2969],
+                    backgroundColor: [
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(245, 158, 11, 0.8)',
+                        'rgba(245, 197, 24, 0.8)',
+                        'rgba(139, 92, 246, 0.8)',
+                        'rgba(236, 72, 153, 0.8)',
+                        'rgba(148, 163, 184, 0.8)'
+                    ],
+                    borderColor: '#1a1a1a',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#a0a0a0',
+                            padding: 15,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1a1a1a',
+                        titleColor: '#f1f5f9',
+                        bodyColor: '#a0a0a0',
+                        borderColor: '#2d2d2d',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return context.label + ': $' + value.toLocaleString() + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Tab navigation
+        const tabs = document.querySelectorAll('.nav-tab');
+        const sections = document.querySelectorAll('.content-section');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetSection = tab.getAttribute('data-section');
+                
+                // Update active tab
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update active section
+                sections.forEach(s => s.classList.remove('active'));
+                document.getElementById(targetSection).classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
